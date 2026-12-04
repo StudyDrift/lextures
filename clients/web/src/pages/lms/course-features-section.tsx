@@ -17,6 +17,7 @@ import {
   type ContentToolsSettings,
 } from '../../lib/courses-api'
 import { invalidateChecklist } from '../../lib/course-checklist-invalidate'
+import { isInternalContentTool } from '../../components/content-tools/authoring/tool-palette-utils'
 import { toastMutationError, toastSaveOk } from '../../lib/lms-toast'
 import type { CoursePublic } from '../../lib/courses-api'
 
@@ -96,6 +97,8 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
 
   const [ctSettings, setCtSettings] = useState<ContentToolsSettings | null>(null)
   const [ctCatalog, setCtCatalog] = useState<ContentToolsCatalogTool[]>([])
+  // Low (QA) — hide internal probe tools and show display names instead of raw ids.
+  const visibleCtCatalog = ctCatalog.filter((tool) => !isInternalContentTool(tool.id))
   const [ctLoading, setCtLoading] = useState(false)
   const [ctSaving, setCtSaving] = useState(false)
 
@@ -794,13 +797,13 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
               <legend className="text-xs font-medium text-fg-muted">
                 {t('course.features.contentTools.allowlistLabel')}
               </legend>
-              {ctCatalog.length === 0 ? (
+              {visibleCtCatalog.length === 0 ? (
                 <p className="mt-2 text-sm text-fg-muted">
                   No tools in the catalog yet.
                 </p>
               ) : (
                 <ul className="mt-2 space-y-1.5">
-                  {ctCatalog.map((tool) => {
+                  {visibleCtCatalog.map((tool) => {
                     const checked = ctSettings.allowedToolIds.includes(tool.id)
                     return (
                       <li key={tool.id}>
@@ -815,10 +818,17 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
                               setCtSettings({ ...ctSettings, allowedToolIds: next })
                             }}
                           />
-                          <span className="font-mono text-xs">{tool.id}</span>
-                          <span className="text-fg-subtle">
-                            ({tool.category})
+                          <span className="text-fg-default">
+                            {t(`contentTools.tools.${tool.id}.name`, {
+                              ns: 'contentTools',
+                              defaultValue: tool.name || tool.id,
+                            })}
                           </span>
+                          {tool.category ? (
+                            <span className="text-xs capitalize text-fg-subtle">
+                              ({tool.category.replace(/_/g, ' ')})
+                            </span>
+                          ) : null}
                         </label>
                       </li>
                     )

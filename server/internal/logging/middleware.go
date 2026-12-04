@@ -16,7 +16,7 @@ func AccessLog(next http.Handler) http.Handler {
 		r = apierr.WithServerErrorTracking(r)
 		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
 		next.ServeHTTP(ww, r)
-		status := ww.Status()
+		status := apierr.EffectiveStatus(r, ww.Status())
 		attrs := []any{
 			"method", r.Method,
 			"path", RedactRequestPath(r.URL.Path),
@@ -24,6 +24,12 @@ func AccessLog(next http.Handler) http.Handler {
 			"bytes", ww.BytesWritten(),
 			"duration_ms", time.Since(start).Milliseconds(),
 			"request_id", middleware.GetReqID(r.Context()),
+		}
+		if status == apierr.StatusClientClosedRequest {
+			// Client disconnected mid-request (navigation, abort, timeout on the
+			// client side). Not a server fault: keep it out of ERROR-level logs.
+			slog.Info("http request", append(attrs, "client_closed", true, "handler_status", ww.Status())...)
+			return
 		}
 		if status >= http.StatusInternalServerError {
 			msg, serverErr := apierr.ServerErrorFromRequest(r)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   preferredSubmissionPanel,
   studentGradeIsHidden,
+  studentGradeIsReleased,
   submissionDocumentTabLabel,
 } from '../submission-workbench-panel'
 
@@ -64,5 +65,15 @@ describe('studentGradeIsHidden', () => {
   it('treats the unposted-grade refusal as hidden, not a failure', () => {
     expect(studentGradeIsHidden('You do not have permission to view grades.')).toBe(true)
     expect(studentGradeIsHidden('Failed to load grade.')).toBe(false)
+  })
+})
+
+describe('studentGradeIsReleased', () => {
+  it('is true only for a graded item that is not held', () => {
+    expect(studentGradeIsReleased({ grades: { 'ITEM-1': '8' } }, 'item-1')).toBe(true)
+    expect(studentGradeIsReleased({ grades: {} }, 'item-1')).toBe(false)
+    expect(
+      studentGradeIsReleased({ grades: { 'item-1': '8' }, heldGradeItemIds: ['item-1'] }, 'item-1'),
+    ).toBe(false)
   })
 })

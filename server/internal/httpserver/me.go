@@ -1,7 +1,10 @@
 package httpserver
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -21,6 +24,21 @@ type myPermissionsResponse struct {
 	PermissionStrings []string `json:"permissionStrings"`
 }
 
+// writeBearerAuthFailure answers a failed bearer-token check. Store outages
+// (auth.ErrAuthUnavailable) become 503 so clients keep their session instead of
+// treating a database blip as a sign-out; every other failure is 401.
+func writeBearerAuthFailure(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, auth.ErrAuthUnavailable) {
+		if !errors.Is(err, context.Canceled) {
+			slog.ErrorContext(r.Context(), "auth: credential store unavailable", "path", r.URL.Path, "err", err)
+		}
+		apierr.WriteJSON(w, http.StatusServiceUnavailable, apierr.CodeServiceUnavailable,
+			"Service temporarily unavailable. Please try again.")
+		return
+	}
+	apierr.WriteJSON(w, http.StatusUnauthorized, apierr.CodeUnauthorized, "Sign in required.")
+}
+
 // meSessionUserID requires a login JWT (not an access key). Used for session-only actions.
 func (d Deps) meSessionUserID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	if d.JWTSigner == nil {
@@ -29,7 +47,7 @@ func (d Deps) meSessionUserID(w http.ResponseWriter, r *http.Request) (uuid.UUID
 	}
 	u, err := auth.UserFromRequest(r, d.JWTSigner)
 	if err != nil {
-		apierr.WriteJSON(w, http.StatusUnauthorized, apierr.CodeUnauthorized, "Sign in required.")
+		writeBearerAuthFailure(w, r, err)
 		return uuid.UUID{}, false
 	}
 	userID, err := uuid.Parse(u.UserID)
@@ -48,7 +66,7 @@ func (d Deps) meUserID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool)
 	}
 	u, ctx, err := auth.UserFromRequestOrAccessKey(r, d.JWTSigner, d.Pool, d.apiTokenIPHashKey(), d.apiTokensEnabled())
 	if err != nil {
-		apierr.WriteJSON(w, http.StatusUnauthorized, apierr.CodeUnauthorized, "Sign in required.")
+		writeBearerAuthFailure(w, r, err)
 		return uuid.UUID{}, false
 	}
 	*r = *r.WithContext(ctx)
@@ -72,7 +90,7 @@ func (d Deps) validateMeUser(w http.ResponseWriter, r *http.Request, u auth.Auth
 	ctx := r.Context()
 	dbOrgID, err := organization.OrgIDForUser(ctx, d.Pool, userID)
 	if err != nil {
-		apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Server misconfiguration.")
+		apierr.WriteInternal(w, r, "Server misconfiguration.", err)
 		return uuid.UUID{}, false
 	}
 	if u.OrgID != "" && u.OrgID != dbOrgID.String() {
@@ -81,7 +99,7 @@ func (d Deps) validateMeUser(w http.ResponseWriter, r *http.Request, u auth.Auth
 	}
 	st, err := organization.OrgStatusForUser(ctx, d.Pool, userID)
 	if err != nil {
-		apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Server misconfiguration.")
+		apierr.WriteInternal(w, r, "Server misconfiguration.", err)
 		return uuid.UUID{}, false
 	}
 	if st == "suspended" {

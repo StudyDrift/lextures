@@ -7,6 +7,7 @@ import {
   fetchAssignmentStudentGrade,
   fetchCourseCanvasLink,
   fetchCourseEnrollmentsList,
+  fetchCourseMyGrades,
   fetchModuleAssignment,
   fetchSubmissionGrade,
   putAssignmentStudentGrade,
@@ -24,7 +25,7 @@ import { queueCanvasGradeSync, type CanvasGradePushPayload } from '../canvas/can
 import { RubricGradePicker } from '../grading/rubric-grade-picker'
 import { formatPointsCell, rubricScoresComplete, rubricTotal } from '../../lib/rubric-utils'
 import { altKeyHint } from './speed-grader-shortcuts'
-import { studentGradeIsHidden } from './submission-workbench-panel'
+import { studentGradeIsHidden, studentGradeIsReleased } from './submission-workbench-panel'
 
 type GradeMode = 'rubric' | 'points'
 
@@ -117,6 +118,8 @@ export function SubmissionGradingPanel({
   }, [courseCode])
 
   useEffect(() => {
+    // The roster is staff-only (403 for students); student comments carry their own author names.
+    if (mode === 'student') return
     let cancelled = false
     void (async () => {
       try {
@@ -138,7 +141,7 @@ export function SubmissionGradingPanel({
     return () => {
       cancelled = true
     }
-  }, [courseCode])
+  }, [courseCode, mode])
 
   useEffect(() => {
     canvasSyncAbortRef.current?.()
@@ -195,7 +198,7 @@ export function SubmissionGradingPanel({
   )
 
   useEffect(() => {
-    if (!submissionId && !studentUserId) {
+    const clearGrade = () => {
       setComment('')
       setThreadComments([])
       setPointsInput('')
@@ -203,6 +206,9 @@ export function SubmissionGradingPanel({
       setPosted(false)
       setHasGrade(false)
       setGradeMode(hasRubric ? 'rubric' : 'points')
+    }
+    if (!submissionId && !studentUserId) {
+      clearGrade()
       setLoadError(null)
       return
     }
@@ -211,6 +217,17 @@ export function SubmissionGradingPanel({
     setLoadError(null)
     void (async () => {
       try {
+        if (mode === 'student') {
+          // Students may only read a released grade; skip the request that would 403 otherwise.
+          const released = await fetchCourseMyGrades(courseCode).then(
+            (my) => studentGradeIsReleased(my, itemId),
+            () => true,
+          )
+          if (!released) {
+            if (!cancelled) clearGrade()
+            return
+          }
+        }
         const grade = submissionId
           ? await fetchSubmissionGrade(courseCode, itemId, submissionId)
           : await fetchAssignmentStudentGrade(courseCode, itemId, studentUserId!)
@@ -218,13 +235,7 @@ export function SubmissionGradingPanel({
       } catch (e) {
         if (!cancelled) {
           const message = e instanceof Error ? e.message : 'Could not load grade.'
-          setComment('')
-          setThreadComments([])
-          setPointsInput('')
-          setRubricScores({})
-          setPosted(false)
-          setHasGrade(false)
-          setGradeMode(hasRubric ? 'rubric' : 'points')
+          clearGrade()
           // An unposted grade is hidden from the student on purpose. Show the empty score, not an error.
           setLoadError(mode === 'student' && studentGradeIsHidden(message) ? null : message)
         }
@@ -342,10 +353,10 @@ export function SubmissionGradingPanel({
       if (commentOnlySave) {
         const saved = await saveGrade({ instructorComment: trimmedComment })
         applyGrade(saved)
-        const savedMsg = 'Comment saved' + (posted ? '' : ' (held until posted)')
+        // Use the server's posted flag (posting policy), not the pre-save state.
+        const savedMsg = 'Comment saved' + (saved.posted ? '' : ' (held until posted)')
         setFlashMsg(savedMsg)
         setSavedFlash(true)
-        setPosted(true)
         pendingScoreFocusRef.current = null
         scoreInputRef.current?.blur()
         if (focusTargetRef.current === focusTarget) {
@@ -387,6 +398,7 @@ export function SubmissionGradingPanel({
         }
         return
       }
+      let savedPosted = false
       if (hasRubric && gradeMode === 'rubric' && rubric) {
         if (!rubricScoresComplete(rubric, rubricScores)) {
           setSaveError('Select a rating for every rubric criterion.')
@@ -397,6 +409,7 @@ export function SubmissionGradingPanel({
           instructorComment: trimmedComment || null,
         })
         applyGrade(saved)
+        savedPosted = Boolean(saved.posted)
       } else {
         const trimmed = pointsInput.trim()
         if (trimmed === '') {
@@ -417,11 +430,12 @@ export function SubmissionGradingPanel({
           instructorComment: trimmedComment || null,
         })
         applyGrade(saved)
+        savedPosted = Boolean(saved.posted)
       }
-      const savedMsg = 'Grade saved' + (posted ? '' : ' (held until posted)')
+      // applyGrade already set the Posted badge from the response; the toast must agree.
+      const savedMsg = 'Grade saved' + (savedPosted ? '' : ' (held until posted)')
       setFlashMsg(savedMsg)
       setSavedFlash(true)
-      setPosted(true)
       setHasGrade(true)
       pendingScoreFocusRef.current = null
       scoreInputRef.current?.blur()
@@ -487,7 +501,6 @@ export function SubmissionGradingPanel({
     maxPoints,
     onGradeSaved,
     pointsInput,
-    posted,
     rubric,
     rubricScores,
     focusTarget,

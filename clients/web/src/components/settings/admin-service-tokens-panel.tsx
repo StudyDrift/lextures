@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KeyRound, Plus, Trash2 } from 'lucide-react'
 import { useConfirm } from '../use-confirm'
+import { Button, Dialog } from '../ui'
 import {
   AccessKeyCreatedModal,
   CreateAccessKeyModal,
@@ -199,74 +200,64 @@ export function AdminServiceTokensPanel() {
         </ul>
       )}
 
-      {createOpen && (
-        <div className="fixed inset-0 z-[400] flex items-center justify-center p-4" role="presentation">
-          <button
-            type="button"
-            aria-label="Close dialog"
-            className="absolute inset-0 bg-black/45"
-            onClick={() => setCreateOpen(false)}
+      <Dialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title={'Create service token'}
+        closeLabel="Close dialog"
+        size="lg"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={creating || !serviceAccountName.trim() || selectedScopes.length === 0}
+              onClick={() => void createServiceToken()}
+            >
+              {creating ? 'Creating…' : 'Create'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <input
+            value={serviceAccountName}
+            onChange={(e) => setServiceAccountName(e.target.value)}
+            placeholder="Service account name (e.g. SIS roster sync)"
+            aria-label="Service account name"
+            className="w-full rounded-xl border border-border-default px-3 py-2 text-sm dark:border-border-default dark:bg-surface-base dark:text-fg-default"
           />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="service-token-title"
-            className="relative z-10 w-full max-w-lg rounded-2xl border border-border-default bg-surface-raised p-5 shadow-xl dark:border-border-default dark:bg-surface-raised"
-          >
-            <h2 id="service-token-title" className="text-lg font-semibold text-slate-950 dark:text-fg-default">
-              Create service token
-            </h2>
-            <div className="mt-4 space-y-3">
-              <input
-                value={serviceAccountName}
-                onChange={(e) => setServiceAccountName(e.target.value)}
-                placeholder="Service account name (e.g. SIS roster sync)"
-                className="w-full rounded-xl border border-border-default px-3 py-2 text-sm dark:border-border-default dark:bg-surface-base dark:text-fg-default"
-              />
-              <input
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                placeholder="Optional display label"
-                className="w-full rounded-xl border border-border-default px-3 py-2 text-sm dark:border-border-default dark:bg-surface-base dark:text-fg-default"
-              />
-              <fieldset>
-                <legend className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Scopes</legend>
-                <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-                  {scopes.map((s) => (
-                    <li key={s.id}>
-                      <label className="flex gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={selectedScopes.includes(s.id)}
-                          onChange={() =>
-                            setSelectedScopes((prev) =>
-                              prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id],
-                            )
-                          }
-                        />
-                        {s.label}
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </fieldset>
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => setCreateOpen(false)} className="rounded-xl border px-4 py-2 text-sm">
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={creating || !serviceAccountName.trim() || selectedScopes.length === 0}
-                onClick={() => void createServiceToken()}
-                className="rounded-xl bg-accent-solid px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {creating ? 'Creating…' : 'Create'}
-              </button>
-            </div>
-          </div>
+          <input
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="Optional display label"
+            aria-label="Display label (optional)"
+            className="w-full rounded-xl border border-border-default px-3 py-2 text-sm dark:border-border-default dark:bg-surface-base dark:text-fg-default"
+          />
+          <fieldset>
+            <legend className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Scopes</legend>
+            <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+              {scopes.map((s) => (
+                <li key={s.id}>
+                  <label className="flex gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={selectedScopes.includes(s.id)}
+                      onChange={() =>
+                        setSelectedScopes((prev) =>
+                          prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id],
+                        )
+                      }
+                    />
+                    {s.label}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
         </div>
-      )}
+      </Dialog>
 
       <CreateAccessKeyModal open={false} scopes={scopes} onClose={() => {}} onCreated={() => {}} />
       <AccessKeyCreatedModal

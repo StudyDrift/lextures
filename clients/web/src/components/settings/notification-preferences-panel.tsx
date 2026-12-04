@@ -242,6 +242,7 @@ export function NotificationPreferencesPanel() {
                       id={emailId}
                       type="button"
                       role="switch"
+                      aria-label={`Email for ${label}`}
                       aria-checked={row.emailEnabled}
                       onClick={() =>
                         updateRow(row.eventType, { emailEnabled: !row.emailEnabled })
@@ -261,6 +262,7 @@ export function NotificationPreferencesPanel() {
                       id={pushId}
                       type="button"
                       role="switch"
+                      aria-label={`Push for ${label}`}
                       aria-checked={row.pushEnabled}
                       onClick={() =>
                         updateRow(row.eventType, { pushEnabled: !row.pushEnabled })
@@ -280,6 +282,7 @@ export function NotificationPreferencesPanel() {
                       id={smsId}
                       type="button"
                       role="switch"
+                      aria-label={`SMS for ${label}`}
                       aria-checked={row.smsEnabled}
                       onClick={() =>
                         updateRow(row.eventType, { smsEnabled: !row.smsEnabled })

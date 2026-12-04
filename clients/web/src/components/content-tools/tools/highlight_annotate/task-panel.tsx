@@ -60,7 +60,7 @@ export function TaskPanel({
 }: TaskPanelProps) {
   return (
     <div
-      className="rounded-xl border border-border-default bg-gradient-to-b from-slate-50 to-white p-4 dark:border-border-default dark:from-neutral-900/80 dark:to-neutral-950"
+      className="rounded-xl border border-border-default bg-gradient-to-b from-surface-sunken to-surface-raised p-4 dark:border-border-default"
       data-testid="ha-prompt"
     >
       <p className="text-xs font-semibold uppercase tracking-wide text-accent-fg">
@@ -79,7 +79,7 @@ export function TaskPanel({
             data-testid="ha-progress"
             className={
               complete
-                ? 'font-medium text-emerald-700 dark:text-emerald-400'
+                ? 'font-medium text-success-fg'
                 : 'font-medium text-fg-default'
             }
           >
@@ -100,7 +100,7 @@ export function TaskPanel({
           ) : null}
         </div>
         <div
-          className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-surface-overlay"
+          className="h-2 overflow-hidden rounded-full bg-border-default dark:bg-surface-overlay"
           role="progressbar"
           aria-valuenow={progress}
           aria-valuemin={0}
@@ -112,8 +112,8 @@ export function TaskPanel({
         >
           <div
             className={[
-              'h-full rounded-full transition-all duration-300',
-              complete ? 'bg-emerald-500' : 'bg-indigo-500',
+              'h-full rounded-full transition-[width,background-color] duration-300',
+              complete ? 'bg-success-fg' : 'bg-accent-solid',
             ].join(' ')}
             style={{ width: `${progressPct}%` }}
           />
@@ -169,7 +169,7 @@ export function HowToCoach({ unitWord, requireNote, t }: HowToCoachProps) {
       data-testid="ha-empty-hint"
       aria-label={t('contentTools.tools.highlight_annotate.howToTitle')}
     >
-      <li className="flex gap-2 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-100">
+      <li className="flex gap-2 rounded-lg border border-accent-border bg-accent-surface/70 px-3 py-2 text-xs text-accent-fg">
         <span
           className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-solid text-[11px] font-bold text-white"
           aria-hidden
@@ -180,7 +180,7 @@ export function HowToCoach({ unitWord, requireNote, t }: HowToCoachProps) {
           {t('contentTools.tools.highlight_annotate.howTo.step1', { unit: unitWord })}
         </span>
       </li>
-      <li className="flex gap-2 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-100">
+      <li className="flex gap-2 rounded-lg border border-accent-border bg-accent-surface/70 px-3 py-2 text-xs text-accent-fg">
         <span
           className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-solid text-[11px] font-bold text-white"
           aria-hidden
@@ -189,7 +189,7 @@ export function HowToCoach({ unitWord, requireNote, t }: HowToCoachProps) {
         </span>
         <span>{t('contentTools.tools.highlight_annotate.howTo.step2')}</span>
       </li>
-      <li className="flex gap-2 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-100">
+      <li className="flex gap-2 rounded-lg border border-accent-border bg-accent-surface/70 px-3 py-2 text-xs text-accent-fg">
         <span
           className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-solid text-[11px] font-bold text-white"
           aria-hidden

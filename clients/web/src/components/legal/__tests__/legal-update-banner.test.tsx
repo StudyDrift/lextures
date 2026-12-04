@@ -44,4 +44,42 @@ describe('LegalUpdateBanner', () => {
       expect(screen.queryByRole('region', { name: /legal policy update/i })).not.toBeInTheDocument()
     })
   })
+
+  it('posts once per document even when clicked twice quickly', async () => {
+    vi.spyOn(legalApi, 'fetchPendingLegalDocuments').mockResolvedValue([
+      { document: 'privacy_policy', version: '2026-05-21', effectiveDate: '2026-05-21' },
+    ])
+    let release: () => void = () => {}
+    const ack = vi
+      .spyOn(legalApi, 'acknowledgeLegalDocument')
+      .mockImplementation(() => new Promise<void>((resolve) => { release = resolve }))
+    render(
+      <MemoryRouter>
+        <LegalUpdateBanner />
+      </MemoryRouter>,
+    )
+
+    const button = await screen.findByRole('button', { name: /i acknowledge/i })
+    button.click()
+    button.click()
+    release()
+
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: /legal policy update/i })).not.toBeInTheDocument()
+    })
+    expect(ack).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('normalizePendingLegalDocuments', () => {
+  const { normalizePendingLegalDocuments } = legalApi
+  it('drops duplicates and lists the privacy policy first', () => {
+    expect(
+      normalizePendingLegalDocuments([
+        { document: 'terms_of_service', version: 'v1', effectiveDate: 'd' },
+        { document: 'privacy_policy', version: 'v1', effectiveDate: 'd' },
+        { document: 'privacy_policy', version: 'v1', effectiveDate: 'd' },
+      ]).map((d) => d.document),
+    ).toEqual(['privacy_policy', 'terms_of_service'])
+  })
 })

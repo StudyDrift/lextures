@@ -1,4 +1,4 @@
-.PHONY: dev desktop e2e e2e-run e2e-teardown e2e-coverage-check lighthouse-dashboard-dark lint lint-server lint-web lint-cli lint-www lint-structure lint-structure-report intro-course-validate marketplace-courses-validate iac-check mobile mobile-android mobile-ios mobile-lint-android mobile-test-android mobile-lint-ios mobile-build-ios-test mobile-test-ios mobile-test-ios-fast ios-xcodebuild android ios server web cli www route-inventory route-inventory-update openapi-check tools-conformance
+.PHONY: dev dev-build dev-full logs desktop e2e e2e-run e2e-teardown e2e-coverage-check lighthouse-dashboard-dark lint lint-server lint-web lint-cli lint-www lint-structure lint-structure-report intro-course-validate marketplace-courses-validate iac-check mobile mobile-android mobile-ios mobile-lint-android mobile-test-android mobile-lint-ios mobile-build-ios-test mobile-test-ios mobile-test-ios-fast ios-xcodebuild android ios server web cli www route-inventory route-inventory-update openapi-check tools-conformance
 
 # Lint all apps, or pass one or more app names: `make lint server`, `make lint web www`.
 # When no app filter is given, also runs TD.2 structural convention checks.
@@ -175,9 +175,25 @@ lint-cli:
 lint-www:
 	cd www && npm run lint
 
+DEV_COMPOSE := docker compose -f docker-compose.yml -f docker-compose.dev.yml
+
 # Start the development stack (Postgres, RabbitMQ, Air-backed API, Vite) in detached mode.
+# Source is bind-mounted (Air recompiles Go, Vite serves the SPA, the web entrypoint re-runs npm ci when
+# the lockfile changes), so images are only built when missing. Use `make dev-build` after changing a
+# Dockerfile.dev or to refresh the image's seeded Go build cache.
 dev:
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d
+	$(DEV_COMPOSE) up -d
+
+dev-build:
+	$(DEV_COMPOSE) up --build -d
+
+# Follow the dev API server's logs (Ctrl-C to stop). Shows the last 200 lines first.
+logs:
+	$(DEV_COMPOSE) logs -f --tail=200 server
+
+# Dev stack plus opt-in services: ClamAV (real malware scanning) and coturn (screen-sharing TURN).
+dev-full:
+	CLAMAV_STUB=0 $(DEV_COMPOSE) --profile full up -d
 
 # Build the Tauri desktop app, install it locally, and launch it.
 desktop:

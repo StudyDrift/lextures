@@ -500,7 +500,11 @@ func (d Deps) handleListMyMFA() http.HandlerFunc {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_ = json.NewEncoder(w).Encode(map[string]any{"factors": factors})
+		// mfaEnabled lets the SPA hide enrolment controls when MFA is switched off (QA M6).
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"factors":    factors,
+			"mfaEnabled": d.effectiveConfig().MFAEnabled,
+		})
 	}
 }
 

@@ -4,6 +4,8 @@ import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../../test/mocks/server'
+import { apiUrl } from '../../lib/api'
+import { clearAccessToken, setAccessToken } from '../../lib/auth'
 import PrivacyCentrePage from '../privacy-centre-page'
 
 const features = vi.hoisted(() => ({
@@ -18,8 +20,9 @@ vi.mock('../../context/platform-features-context', () => ({
   }),
 }))
 
-const CONSENTS_URL = '/api/v1/compliance/gdpr/consents'
-const DSAR_URL = '/api/v1/compliance/gdpr/dsar'
+// The page goes through authorizedFetch, which targets the API origin.
+const CONSENTS_URL = apiUrl('/api/v1/compliance/gdpr/consents')
+const DSAR_URL = apiUrl('/api/v1/compliance/gdpr/dsar')
 
 const mockConsents = [
   {
@@ -124,6 +127,32 @@ describe('PrivacyCentrePage', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeInTheDocument()
     })
+  })
+
+  it('shows an error instead of an empty page when the API refuses', async () => {
+    server.use(
+      http.get(CONSENTS_URL, () => HttpResponse.json({ error: 'forbidden' }, { status: 403 })),
+      http.get(DSAR_URL, () => HttpResponse.json({ error: 'forbidden' }, { status: 403 })),
+    )
+    renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/failed to load privacy data/i)
+  })
+
+  it('sends the bearer token', async () => {
+    setAccessToken('test-token')
+    let auth: string | null = null
+    server.use(
+      http.get(CONSENTS_URL, ({ request }) => {
+        auth = request.headers.get('Authorization')
+        return HttpResponse.json({ consents: [] })
+      }),
+      http.get(DSAR_URL, () => HttpResponse.json({ requests: [] })),
+    )
+    renderPage()
+    await waitFor(() => {
+      expect(auth).toBe('Bearer test-token')
+    })
+    clearAccessToken()
   })
 
   it('shows existing DSAR requests', async () => {

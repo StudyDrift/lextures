@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useParams } from 'react-router-dom'
 import { useViewerEnrollmentRoles } from '../../lib/use-viewer-enrollment-roles'
@@ -16,8 +16,11 @@ import {
   patchMeeting,
 } from '../../lib/virtual-meetings-api'
 import { useConfirm } from '../../components/use-confirm'
+import { Button, Dialog } from '../../components/ui'
 import { toastMutationError } from '../../lib/lms-toast'
 import { LmsPage } from './lms-page'
+import { CourseAccessDeniedState } from './course-page-load-state'
+import { isAccessDeniedError } from '../../lib/errors'
 
 function statusBadge(status: MeetingStatus) {
   switch (status) {
@@ -149,6 +152,7 @@ interface CreateMeetingModalProps {
 }
 
 function CreateMeetingModal({ onClose, onCreated, courseCode }: CreateMeetingModalProps) {
+  const formId = useId()
   const [title, setTitle] = useState('')
   const [provider, setProvider] = useState<MeetingProvider>('jitsi')
   const [joinUrl, setJoinUrl] = useState('')
@@ -159,10 +163,6 @@ function CreateMeetingModal({ onClose, onCreated, courseCode }: CreateMeetingMod
   const titleRef = useRef<HTMLInputElement>(null)
 
   const needsUrl = provider === 'zoom' || provider === 'meet' || provider === 'custom'
-
-  useEffect(() => {
-    titleRef.current?.focus()
-  }, [])
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -193,120 +193,108 @@ function CreateMeetingModal({ onClose, onCreated, courseCode }: CreateMeetingMod
   )
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Schedule live session"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+    <Dialog
+      open
+      onClose={onClose}
+      title={'Schedule Live Session'}
+      initialFocusRef={titleRef}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={saving}>
+            {saving ? 'Scheduling…' : 'Schedule'}
+          </Button>
+        </>
+      }
     >
-      <div className="w-full max-w-md rounded-2xl bg-surface-raised p-6 shadow-xl dark:bg-surface-raised">
-        <h2 className="mb-4 text-lg font-semibold text-neutral-900 dark:text-fg-default">
-          Schedule Live Session
-        </h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <form id={formId} onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label
+            htmlFor="meeting-title"
+            className="mb-1 block text-sm font-medium text-fg-default"
+          >
+            Title
+          </label>
+          <input
+            id="meeting-title"
+            ref={titleRef}
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            placeholder="e.g. Monday Lecture"
+            className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-fg-default">
+            Provider
+          </label>
+          <select
+            value={provider}
+            onChange={(e) => { setProvider(e.target.value as MeetingProvider); setJoinUrl('') }}
+            className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+          >
+            <option value="jitsi">Jitsi Meet</option>
+            <option value="bbb">BigBlueButton</option>
+            <option value="zoom">Zoom</option>
+            <option value="meet">Google Meet</option>
+            <option value="custom">Custom URL</option>
+          </select>
+        </div>
+        {needsUrl && (
           <div>
             <label
-              htmlFor="meeting-title"
-              className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted"
+              htmlFor="meeting-join-url"
+              className="mb-1 block text-sm font-medium text-fg-default"
             >
-              Title
+              Meeting Link
             </label>
             <input
-              id="meeting-title"
-              ref={titleRef}
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              placeholder="e.g. Monday Lecture"
-              className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+              id="meeting-join-url"
+              type="url"
+              value={joinUrl}
+              onChange={(e) => setJoinUrl(e.target.value)}
+              placeholder={
+                provider === 'zoom'
+                  ? 'https://zoom.us/j/...'
+                  : provider === 'meet'
+                    ? 'https://meet.google.com/...'
+                    : 'https://...'
+              }
+              className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+            />
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-fg-default">
+              Start
+            </label>
+            <input
+              type="datetime-local"
+              value={scheduledStart}
+              onChange={(e) => setScheduledStart(e.target.value)}
+              className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted">
-              Provider
+            <label className="mb-1 block text-sm font-medium text-fg-default">
+              End
             </label>
-            <select
-              value={provider}
-              onChange={(e) => { setProvider(e.target.value as MeetingProvider); setJoinUrl('') }}
-              className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-            >
-              <option value="jitsi">Jitsi Meet</option>
-              <option value="bbb">BigBlueButton</option>
-              <option value="zoom">Zoom</option>
-              <option value="meet">Google Meet</option>
-              <option value="custom">Custom URL</option>
-            </select>
+            <input
+              type="datetime-local"
+              value={scheduledEnd}
+              onChange={(e) => setScheduledEnd(e.target.value)}
+              className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+            />
           </div>
-          {needsUrl && (
-            <div>
-              <label
-                htmlFor="meeting-join-url"
-                className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted"
-              >
-                Meeting Link
-              </label>
-              <input
-                id="meeting-join-url"
-                type="url"
-                value={joinUrl}
-                onChange={(e) => setJoinUrl(e.target.value)}
-                placeholder={
-                  provider === 'zoom'
-                    ? 'https://zoom.us/j/...'
-                    : provider === 'meet'
-                      ? 'https://meet.google.com/...'
-                      : 'https://...'
-                }
-                className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-              />
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted">
-                Start
-              </label>
-              <input
-                type="datetime-local"
-                value={scheduledStart}
-                onChange={(e) => setScheduledStart(e.target.value)}
-                className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted">
-                End
-              </label>
-              <input
-                type="datetime-local"
-                value={scheduledEnd}
-                onChange={(e) => setScheduledEnd(e.target.value)}
-                className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-              />
-            </div>
-          </div>
-          {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 dark:text-fg-muted dark:hover:bg-surface-overlay"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60 dark:bg-emerald-500 dark:hover:bg-emerald-600"
-            >
-              {saving ? 'Scheduling…' : 'Schedule'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+        {error && <p className="text-sm text-danger-fg">{error}</p>}
+      </form>
+    </Dialog>
   )
 }
 
@@ -326,15 +314,21 @@ export default function CourseLivePage() {
   const [meetings, setMeetings] = useState<VirtualMeeting[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [accessDenied, setAccessDenied] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
 
   const load = useCallback(async () => {
     if (!courseCode) return
     setError(null)
+    setAccessDenied(false)
     try {
       const data = await listMeetings(courseCode)
       setMeetings(data)
     } catch (e) {
+      if (isAccessDeniedError(e)) {
+        setAccessDenied(true)
+        return
+      }
       setError(e instanceof Error ? e.message : 'Could not load live sessions.')
     } finally {
       setLoading(false)
@@ -377,6 +371,7 @@ export default function CourseLivePage() {
   }, [])
 
   if (!courseCode) return <Navigate to="/courses" replace />
+  if (accessDenied) return <CourseAccessDeniedState pageTitle="Live Sessions" courseCode={courseCode} />
 
   const liveMeetings = meetings.filter((m) => m.status === 'live')
   const upcomingMeetings = meetings.filter((m) => m.status === 'scheduled')

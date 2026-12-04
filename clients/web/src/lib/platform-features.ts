@@ -153,6 +153,11 @@ export type PlatformFeaturesSnapshot = {
   ffBoardsRealtime?: boolean
   ffBoardsExternalSharing?: boolean
   ffEmailSes?: boolean
+  ffApiTokens?: boolean
+  ffBotSlack?: boolean
+  ffBotDiscord?: boolean
+  ffPublicCatalog?: boolean
+  moderatedGradingEnabled?: boolean
 }
 
 const defaults: PlatformFeaturesSnapshot = {
@@ -444,10 +449,8 @@ export function learnerProfileFeatureEnabled(): boolean {
 }
 
 export function readingPreferencesApiEnabled(s?: PlatformFeaturesSnapshot): boolean {
+  if (!s && !loaded) return false
   const snap = s ?? snapshot
-  if (!s && !loaded) {
-    return false
-  }
   return (
     snap.speechToTextEnabled ||
     snap.accommodationsEngineEnabled ||
@@ -462,9 +465,8 @@ function motionDefaultOn(
   flag: (s: PlatformFeaturesSnapshot) => boolean | undefined,
   s?: PlatformFeaturesSnapshot,
 ): boolean {
-  const snap = s ?? snapshot
   if (!s && !loaded) return true
-  return flag(snap) !== false
+  return flag(s ?? snapshot) !== false
 }
 
 /** AN.2: splash/route/section transitions (default on; kill-switch via Settings). */

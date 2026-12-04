@@ -92,7 +92,7 @@ describe('Login', () => {
     await user.click(screen.getByRole('button', { name: /^sign in$/i }))
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(/Invalid email or password/)
+      expect(screen.getByRole('alert')).toHaveTextContent(/Invalid email or password/)
     })
   })
 
@@ -113,7 +113,7 @@ describe('Login', () => {
     await user.click(screen.getByRole('button', { name: /^sign in$/i }))
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(/wait 42 seconds/i)
+      expect(screen.getByRole('alert')).toHaveTextContent(/wait 42 seconds/i)
     })
     // Submit is blocked while the cooldown is active.
     expect(screen.getByRole('button', { name: /wait 42 seconds/i })).toBeDisabled()
@@ -134,10 +134,10 @@ describe('Login', () => {
     await user.type(screen.getByLabelText(/^password$/i), 'wrong')
     for (let i = 0; i < 5; i++) {
       await user.click(screen.getByRole('button', { name: /^sign in$/i }))
-      await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument())
+      await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
     }
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(/several failed attempts/i)
+      expect(screen.getByRole('alert')).toHaveTextContent(/several failed attempts/i)
     })
   })
 
@@ -235,7 +235,7 @@ describe('Login', () => {
     await user.click(screen.getByRole('button', { name: /^sign in$/i }))
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(
+      expect(screen.getByRole('alert')).toHaveTextContent(
         /Could not reach the server\. Is the API running\?/,
       )
     })

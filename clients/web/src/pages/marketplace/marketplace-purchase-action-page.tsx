@@ -36,10 +36,18 @@ export default function MarketplacePurchaseActionPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { t } = useTranslation('common')
-  const { ffCourseMarketplace, ffCourseCoupons, ffHomeschoolManagedLearners, loading: featuresLoading } =
-    usePlatformFeatures()
+  const {
+    ffCourseMarketplace,
+    ffCourseCoupons,
+    ffHomeschoolManagedLearners,
+    ffPaymentsEnabled,
+    ffStripeBilling,
+    loading: featuresLoading,
+  } = usePlatformFeatures()
   const impersonating = useImpersonatingSession()
   const isClaim = location.pathname.endsWith('/claim')
+  // M6 — paid checkout cannot succeed when payments are off; show a clear notice instead.
+  const paymentsOff = !isClaim && !featuresLoading && !ffPaymentsEnabled && !ffStripeBilling
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'working' | 'done'>('idle')
   const [retryKey, setRetryKey] = useState(0)
@@ -75,7 +83,15 @@ export default function MarketplacePurchaseActionPage() {
   const waitingForLearners = askRecipient && dependents == null
 
   useEffect(() => {
-    if (featuresLoading || !ffCourseMarketplace || !slug || needsChoice || waitingForLearners) return
+    if (
+      featuresLoading ||
+      !ffCourseMarketplace ||
+      paymentsOff ||
+      !slug ||
+      needsChoice ||
+      waitingForLearners
+    )
+      return
     if (!isClaim && impersonating) {
       setError(t('marketplace.buyHidden'))
       return
@@ -175,6 +191,7 @@ export default function MarketplacePurchaseActionPage() {
     needsChoice,
     waitingForLearners,
     impersonating,
+    paymentsOff,
   ])
 
   if (!ffCourseMarketplace && !featuresLoading) {
@@ -196,6 +213,25 @@ export default function MarketplacePurchaseActionPage() {
         return code ? `${base}?coupon=${encodeURIComponent(code)}` : base
       })()
     : '/marketplace'
+
+  if (paymentsOff) {
+    return (
+      <LmsPage title={t('marketplace.checkoutTitle')}>
+        <div data-testid="marketplace-payments-disabled">
+          <EmptyState
+            icon={Store}
+            title={t('marketplace.paymentsDisabledTitle')}
+            body={t('marketplace.paymentsDisabledBody')}
+          />
+          <div className="mt-4 flex justify-center">
+            <Link to={backHref} className="text-sm font-semibold text-accent-fg hover:opacity-90">
+              {t('marketplace.back')}
+            </Link>
+          </div>
+        </div>
+      </LmsPage>
+    )
+  }
 
   if (needsChoice) {
     return (
@@ -247,7 +283,7 @@ export default function MarketplacePurchaseActionPage() {
             <p className="text-sm text-danger-fg">{error}</p>
             <div className="flex flex-wrap gap-3">
               <Button type="button" onClick={() => setRetryKey((k) => k + 1)}>
-                {t('marketplace.error.retry')}
+                {t('marketplace.tryAgain')}
               </Button>
               <Link to={backHref} className="text-sm font-semibold text-accent-fg hover:opacity-90">
                 {t('marketplace.back')}

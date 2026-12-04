@@ -7,12 +7,37 @@
  *   [x] Global Admin can read backup status when enabled
  *   [x] Global Admin can record a restore drill
  */
+import { execSync } from 'node:child_process'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { test, expect } from '../fixtures/test.js'
-import { apiSignup } from '../fixtures/api.js'
+import { apiGetPlatformAdminToken } from '../fixtures/api.js'
 import { isBackupEnabled } from '../fixtures/platform-features.js'
+import { e2eDatabaseUrl } from '../lib/db-sql.js'
 
 const API_BASE = process.env.E2E_API_URL ?? 'http://localhost:8080'
-const PASSWORD = 'E2eTestPass1!'
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'admin@e2e.test'
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+
+function fetchBackupStatus(token: string) {
+  return fetch(`${API_BASE}/api/v1/internal/ops/backup-status`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+/** Grant Global Admin to the e2e admin when the stack was not bootstrapped (e.g. plain `make dev`). */
+function tryBootstrapGlobalAdmin(email: string): boolean {
+  try {
+    execSync(`go run ./cmd/bootstrap-admin -email=${email}`, {
+      cwd: path.join(repoRoot, 'server'),
+      env: { ...process.env, DATABASE_URL: e2eDatabaseUrl() },
+      stdio: 'pipe',
+    })
+    return true
+  } catch {
+    return false
+  }
+}
 
 test('Backup: GET backup-status unauthenticated returns 401', async () => {
   if (!(await isBackupEnabled())) {
@@ -49,16 +74,17 @@ test('Backup: admin can read status and record drill', async () => {
     test.skip(true, 'requires backup module enabled')
   }
 
-  const email = process.env.E2E_ADMIN_EMAIL ?? `e2e-backup-${Date.now()}@test.invalid`
-  const { access_token: token } = await apiSignup({
-    email,
-    password: PASSWORD,
-    displayName: 'Backup E2E Admin',
-  })
-
-  const statusRes = await fetch(`${API_BASE}/api/v1/internal/ops/backup-status`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
+  // Same default Global Admin the rest of the suite uses (admin@e2e.test; see e2e-local.sh).
+  const token = await apiGetPlatformAdminToken()
+  let statusRes = await fetchBackupStatus(token)
+  if (statusRes.status === 403 && tryBootstrapGlobalAdmin(ADMIN_EMAIL)) {
+    statusRes = await fetchBackupStatus(token)
+  }
+  test.skip(
+    statusRes.status === 403,
+    `${ADMIN_EMAIL} is not a Global Admin and bootstrap-admin was unavailable; ` +
+      'run via e2e-local.sh or set E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD to a Global Admin.',
+  )
   expect(statusRes.status).toBe(200)
   const status = (await statusRes.json()) as { tiers: unknown[]; targets: { postgresRpoMinutes: number } }
   expect(status.targets.postgresRpoMinutes).toBe(60)

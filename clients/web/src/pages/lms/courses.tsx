@@ -28,7 +28,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { BookOpen, Eye, EyeOff, Plus } from 'lucide-react'
+import { BookOpen, Eye, EyeOff, Library, Plus } from 'lucide-react'
 import { KeyboardSensor as SharedKeyboardSensor, defaultKeyboardSensorOptions } from '../../lib/dnd/keyboardSensorConfig'
 import { useCanvasImport } from '../../context/canvas-import-context'
 import { CourseCatalogImportFromCourseModal } from './course-catalog-import-from-course-modal'
@@ -1469,7 +1469,7 @@ export default function Courses() {
       title="Courses"
       description="Browse and open your enrolled courses. Drag to reorder your catalog."
       actions={
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
           {showCourseCreateActions ? (
             <CourseCatalogImportMenu
               onImportCanvas={openCanvasImport}
@@ -1479,18 +1479,24 @@ export default function Courses() {
           ) : null}
           <CourseCatalogViewMenu value={catalogView} onChange={handleCatalogViewChange} />
           {showCourseCreateActions ? (
-            <LinkButton to="/starter-library" variant="secondary">
+            <LinkButton
+              to="/starter-library"
+              variant="secondary"
+              className="w-full whitespace-nowrap py-2.5 sm:w-auto"
+            >
+              <Library className="h-4 w-4 shrink-0" aria-hidden />
               Starter library
             </LinkButton>
           ) : null}
           {showCourseCreateActions ? (
-            <Link
+            <LinkButton
               to="/courses/create"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent-solid px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-[background-color,color,border-color] hover:bg-indigo-500"
+              variant="primary"
+              className="w-full whitespace-nowrap py-2.5 sm:w-auto"
             >
-              <Plus className="h-4 w-4" aria-hidden />
+              <Plus className="h-4 w-4 shrink-0" aria-hidden />
               New course
-            </Link>
+            </LinkButton>
           ) : null}
         </div>
       }

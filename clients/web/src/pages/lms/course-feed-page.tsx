@@ -943,7 +943,12 @@ export default function CourseFeedPage() {
                   stickToBottomRef.current =
                     el.scrollHeight - el.scrollTop - el.clientHeight <= slack
                 }}
-                className="min-h-0 flex-1 overflow-y-auto px-3 py-1 sm:px-4"
+                // Scrollable regions must be keyboard-reachable even before any focusable
+                // message controls render (axe scrollable-region-focusable).
+                role="region"
+                aria-label={`Messages in #${channels.find((c) => c.id === activeChannelId)?.name ?? 'general'}`}
+                tabIndex={0}
+                className="min-h-0 flex-1 overflow-y-auto px-3 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus sm:px-4"
               >
                 {/* Message spooling + rendering */}
                 {messages.map((m) => {

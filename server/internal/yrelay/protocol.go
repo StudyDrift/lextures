@@ -23,14 +23,18 @@ func EncodeSyncUpdate(data []byte) []byte {
 	return buf.Bytes()
 }
 
-// EncodeEmptySyncStep1 returns [0, 0, 0] = msgSync, syncStep1, empty state vector.
+// EncodeEmptySyncStep1 returns [0, 0, 1, 0] = msgSync, syncStep1, then the encoded empty
+// state vector as a length-prefixed byte array. An empty state vector encodes as the single
+// varuint 0, so the payload is len=1, [0]. A zero-length payload ([0, 0, 0]) makes Yjs
+// clients throw "Unexpected end of array" when decoding the state vector (QA M9).
 func EncodeEmptySyncStep1() []byte {
-	return []byte{0, 0, 0}
+	return []byte{0, 0, 1, 0}
 }
 
-// EncodeEmptySyncStep2 returns [0, 1, 0] = msgSync, syncStep2, empty update.
+// EncodeEmptySyncStep2 returns [0, 1, 2, 0, 0] = msgSync, syncStep2, then an empty Yjs update
+// (0 structs, 0 delete-set clients) as a length-prefixed byte array.
 func EncodeEmptySyncStep2() []byte {
-	return []byte{0, 1, 0}
+	return []byte{0, 1, 2, 0, 0}
 }
 
 // ExtractUpdateFromMsg extracts the raw update bytes from a sync step 2 or update message.

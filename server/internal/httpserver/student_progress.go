@@ -89,6 +89,7 @@ func (d Deps) canViewEnrollmentProgress(ctx context.Context, w http.ResponseWrit
 	} {
 		ok, err := courseroles.UserHasPermission(ctx, d.Pool, viewer, perm)
 		if err != nil {
+			slog.ErrorContext(ctx, "student progress: permission check failed", "course_code", code, "err", err)
 			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to verify permissions.")
 			return false
 		}
@@ -107,12 +108,14 @@ func (d Deps) canManageProgressNotes(ctx context.Context, w http.ResponseWriter,
 	code := en.CourseCode
 	ok, err := courseroles.UserHasPermission(ctx, d.Pool, viewer, "course:"+code+":gradebook:view")
 	if err != nil {
+		slog.ErrorContext(ctx, "student progress: note permission check failed", "course_code", code, "err", err)
 		apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to verify permissions.")
 		return false
 	}
 	if !ok {
 		ok, err = courseroles.UserHasPermission(ctx, d.Pool, viewer, coursegrants.CourseEnrollmentsReadPermission(code))
 		if err != nil {
+			slog.ErrorContext(ctx, "student progress: note permission check failed", "course_code", code, "err", err)
 			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to verify permissions.")
 			return false
 		}
@@ -137,7 +140,7 @@ func (d Deps) loadEnrollmentForProgress(w http.ResponseWriter, r *http.Request, 
 	}
 	en, err := enrollment.GetByID(r.Context(), d.Pool, eid)
 	if err != nil {
-		apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to load enrollment.")
+		apierr.WriteInternal(w, r, "Failed to load enrollment.", err)
 		return nil, false
 	}
 	if en == nil || !strings.EqualFold(en.CourseCode, courseCode) {
@@ -450,7 +453,7 @@ func (d Deps) handleEnrollmentProgressNotePost() http.HandlerFunc {
 		}
 		n, err := stprog.CreateNote(r.Context(), d.Pool, en.ID, viewer, text)
 		if err != nil {
-			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to save note.")
+			apierr.WriteInternal(w, r, "Failed to save note.", err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -506,7 +509,7 @@ func (d Deps) handleEnrollmentProgressNotePut() http.HandlerFunc {
 				apierr.WriteJSON(w, http.StatusNotFound, apierr.CodeNotFound, "Note not found.")
 				return
 			}
-			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to update note.")
+			apierr.WriteInternal(w, r, "Failed to update note.", err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -547,7 +550,7 @@ func (d Deps) handleEnrollmentProgressNoteDelete() http.HandlerFunc {
 		}
 		okDel, err := stprog.DeleteNote(r.Context(), d.Pool, nid, viewer)
 		if err != nil {
-			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to delete note.")
+			apierr.WriteInternal(w, r, "Failed to delete note.", err)
 			return
 		}
 		if !okDel {

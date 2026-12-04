@@ -129,4 +129,36 @@ describe('UX.4 Menu', () => {
     expect(Number(style.top) + menu.height).toBeLessThanOrEqual(viewport.height - 8)
     expect(Number(style.top)).toBeLessThan(nearBottom.top)
   })
+  it('renders checked items as menuitemradio with aria-checked', async () => {
+    function RadioHarness() {
+      const [open, setOpen] = useState(true)
+      const anchorRef = useRef<HTMLButtonElement>(null)
+      return (
+        <>
+          <button ref={anchorRef} type="button">
+            View
+          </button>
+          <Menu
+            open={open}
+            onOpenChange={setOpen}
+            anchorRef={anchorRef}
+            aria-label="Layout"
+            items={[
+              { id: 'cards', label: 'Cards', checked: true },
+              { id: 'list', label: 'List', checked: false },
+            ]}
+          />
+        </>
+      )
+    }
+    const user = userEvent.setup()
+    render(<RadioHarness />)
+    const cards = await screen.findByRole('menuitemradio', { name: 'Cards' })
+    expect(cards).toHaveAttribute('aria-checked', 'true')
+    expect(cards).toHaveFocus()
+    expect(screen.getByRole('menuitemradio', { name: 'List' })).toHaveAttribute('aria-checked', 'false')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'View' })).toHaveFocus()
+  })
 })

@@ -1,6 +1,6 @@
 import { authorizedFetch } from './api'
 import { formatDateTime } from './format'
-import { readApiErrorMessage } from './errors'
+import { ApiStatusError, readApiErrorMessage } from './errors'
 
 export type MeetingStatus = 'scheduled' | 'live' | 'ended' | 'cancelled'
 export type MeetingProvider = 'jitsi' | 'bbb' | 'zoom' | 'meet' | 'lti' | 'custom'
@@ -58,7 +58,7 @@ export type AttendanceRecord = {
 export async function listMeetings(courseCode: string): Promise<VirtualMeeting[]> {
   const res = await authorizedFetch(`/api/v1/courses/${encodeURIComponent(courseCode)}/meetings`)
   const raw = await res.json() as { meetings?: VirtualMeeting[] }
-  if (!res.ok) throw new Error(readApiErrorMessage(raw))
+  if (!res.ok) throw new ApiStatusError(res.status, readApiErrorMessage(raw))
   return raw.meetings ?? []
 }
 

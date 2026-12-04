@@ -208,9 +208,11 @@ ORDER BY question_index ASC, computed_at DESC
 	return result, rows.Err()
 }
 
-// ListStaleQuizzes returns structure_item_ids for quizzes whose due_at has passed,
+// ListStaleQuizzes returns structure_item_ids for quizzes whose due date has passed,
 // have at least minN submitted attempts, and whose test_stats are older than staleAfter
-// (or do not exist). Limit caps the number of returned IDs.
+// (or do not exist). The due date lives on course_structure_items.due_at (migration 039);
+// quizzes without one fall back to module_quizzes.available_until (the close window).
+// Limit caps the number of returned IDs.
 func ListStaleQuizzes(ctx context.Context, pool *pgxpool.Pool, now time.Time, minN, limit int, staleAfter time.Duration) ([]uuid.UUID, error) {
 	cutoff := now.Add(-staleAfter)
 	rows, err := pool.Query(ctx, `
@@ -219,7 +221,7 @@ FROM course.quiz_attempts a
 JOIN course.course_structure_items si ON si.id = a.structure_item_id
 JOIN course.module_quizzes mq ON mq.structure_item_id = si.id
 WHERE a.status = 'submitted'
-  AND (mq.due_at IS NOT NULL AND mq.due_at < $1)
+  AND COALESCE(si.due_at, mq.available_until) < $1
 GROUP BY a.structure_item_id
 HAVING COUNT(*) >= $2
   AND NOT EXISTS (

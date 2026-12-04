@@ -56,3 +56,40 @@ export function readApiFieldErrors(raw: unknown): FieldViolation[] {
 }
 
 export type { FieldViolation }
+
+/** API error that keeps the HTTP status so pages can tell access denial from other failures. */
+export class ApiStatusError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiStatusError'
+    this.status = status
+  }
+}
+
+/**
+ * Throws an {@link ApiStatusError} built from a failed response, using the human message from the
+ * JSON error body (never the raw body text).
+ */
+export async function throwApiStatusError(res: Response, fallback: string): Promise<never> {
+  let body = ''
+  try {
+    body = await res.text()
+  } catch {
+    // ignore — fall back to the generic message
+  }
+  throw new ApiStatusError(res.status, messageFromApiErrorBody(body, fallback))
+}
+
+/**
+ * True when a course-scoped request was refused because the viewer cannot access the course or
+ * page (403, or the 404 "Course not found." the API returns to avoid leaking course existence).
+ */
+export function isAccessDeniedError(e: unknown): boolean {
+  return e instanceof ApiStatusError && (e.status === 403 || e.status === 404)
+}
+
+/** True only for 403 — use where the API also returns 404 for ordinary "not set up yet" states. */
+export function isForbiddenError(e: unknown): boolean {
+  return e instanceof ApiStatusError && e.status === 403
+}

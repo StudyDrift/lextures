@@ -290,7 +290,7 @@ export default function Login() {
                 </div>
 
                 {message && (
-                  <p className="text-sm text-rose-600 dark:text-rose-400" role="status">
+                  <p className="text-sm text-rose-600 dark:text-rose-400" role="alert">
                     {message}
                   </p>
                 )}

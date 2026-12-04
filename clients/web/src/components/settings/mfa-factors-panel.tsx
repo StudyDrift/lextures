@@ -29,6 +29,8 @@ export function MfaFactorsPanel({ embedded = false }: Props) {
   const [totpQrUrl, setTotpQrUrl] = useState<string | null>(null)
   const [totpCode, setTotpCode] = useState('')
   const [busy, setBusy] = useState(false)
+  // M6 — server reports whether MFA enrolment is switched on; hide add controls when off.
+  const [mfaEnabled, setMfaEnabled] = useState(true)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -40,8 +42,9 @@ export function MfaFactorsPanel({ embedded = false }: Props) {
         setError(readApiErrorMessage(raw))
         return
       }
-      const data = raw as { factors?: Factor[] }
+      const data = raw as { factors?: Factor[]; mfaEnabled?: boolean }
       setFactors(data.factors ?? [])
+      setMfaEnabled(data.mfaEnabled !== false)
     } catch {
       setError('Could not load MFA settings.')
     } finally {
@@ -228,25 +231,32 @@ export function MfaFactorsPanel({ embedded = false }: Props) {
         ))}
         {factors.length === 0 && <li className="text-sm text-fg-muted">No second factors yet.</li>}
       </ul>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busy || !!totpQrUrl}
-          onClick={() => void startTotp()}
-          className="rounded-xl border border-border-default bg-surface-raised px-3 py-2 text-sm font-medium text-fg-default shadow-sm hover:bg-surface-base disabled:opacity-50 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default dark:hover:bg-neutral-700"
-        >
-          Add authenticator (QR)
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void addPasskey()}
-          className="rounded-xl bg-accent-solid px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
-        >
-          Add passkey
-        </button>
-      </div>
-      {totpQrUrl && (
+      {!mfaEnabled ? (
+        <p className="mt-4 text-sm text-fg-muted" data-testid="mfa-disabled-note">
+          Two-factor authentication is turned off on this server, so new authenticators and passkeys
+          can&apos;t be added. Ask a platform administrator if you need it.
+        </p>
+      ) : (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy || !!totpQrUrl}
+            onClick={() => void startTotp()}
+            className="rounded-xl border border-border-default bg-surface-raised px-3 py-2 text-sm font-medium text-fg-default shadow-sm hover:bg-surface-base disabled:opacity-50 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default dark:hover:bg-neutral-700"
+          >
+            Add authenticator (QR)
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void addPasskey()}
+            className="rounded-xl bg-accent-solid px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
+          >
+            Add passkey
+          </button>
+        </div>
+      )}
+      {mfaEnabled && totpQrUrl && (
         <form className="mt-6 space-y-3" onSubmit={confirmTotp}>
           <p className="text-sm text-fg-muted">Scan the QR code, then enter the 6-digit code to confirm.</p>
           <img src={totpQrUrl} alt="Authenticator QR" className="lex-content-img h-44 w-44 rounded-lg" />

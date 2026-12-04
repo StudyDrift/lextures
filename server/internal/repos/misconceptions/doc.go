@@ -1,3 +1,3 @@
-// Package misconceptions is a placeholder for a port of repos/misconceptions.
-// Types and query helpers are added as handlers are implemented.
+// Package misconceptions owns SQL for the course misconception library, option tags,
+// and misconception events (plan 1.10).
 package misconceptions

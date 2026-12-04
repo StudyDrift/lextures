@@ -103,12 +103,26 @@ export type BotUserLink = {
 }
 
 export async function fetchBotUserLinks(): Promise<BotUserLink[]> {
+  return (await fetchBotUserLinkState()).links
+}
+
+/** Linked accounts plus which platforms can be linked on this server (QA M6). */
+export type BotUserLinkState = {
+  links: BotUserLink[]
+  /** Absent on older servers — callers should then fall back to platform feature flags. */
+  available?: Partial<Record<BotPlatform, boolean>>
+}
+
+export async function fetchBotUserLinkState(): Promise<BotUserLinkState> {
   const res = await authorizedFetch('/api/v1/me/bot-links')
   if (!res.ok) {
     throw new Error(await readError(res, 'Failed to load connected accounts.'))
   }
-  const body = (await res.json()) as { links: BotUserLink[] }
-  return body.links ?? []
+  const body = (await res.json()) as {
+    links?: BotUserLink[]
+    available?: Partial<Record<BotPlatform, boolean>>
+  }
+  return { links: body.links ?? [], available: body.available }
 }
 
 export async function startBotUserLink(platform: BotPlatform): Promise<string> {

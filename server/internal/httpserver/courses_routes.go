@@ -104,6 +104,7 @@ func (d Deps) registerCourseRoutes(r chi.Router) {
 	r.Get("/api/v1/courses/{course_code}/questions", d.handleListCourseBankQuestions())
 	r.Post("/api/v1/courses/{course_code}/questions", d.handleCreateCourseBankQuestion())
 	r.Get("/api/v1/courses/{course_code}/misconception-report", d.handleMisconceptionReport())
+	d.registerMisconceptionRoutes(r)
 	r.Get("/api/v1/courses/{course_code}/questions/{question_id}", d.handleGetCourseBankQuestion())
 	r.Put("/api/v1/courses/{course_code}/questions/{question_id}", d.handleUpdateCourseBankQuestion())
 	r.Get("/api/v1/courses/{course_code}/questions/{question_id}/versions", d.handleListCourseBankQuestionVersions())

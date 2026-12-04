@@ -65,6 +65,9 @@ export function ScheduleDatetimeField({
   const relative = isRelativeScheduleMode(scheduleMode) && Boolean(relativeAnchorAt?.trim())
   const displayLabel = relative ? (relativeLabel ?? label) : (fixedLabel ?? label)
   const displayHint = relative ? (relativeHint ?? hint) : (fixedHint ?? hint)
+  // Explicit names: the same field can render twice (pinned group + its section), so a
+  // `<label htmlFor>` alone may bind to the other copy and leave this one unnamed.
+  const hintId = displayHint ? `${id}-hint` : undefined
   const parts = relative
     ? partsFromDatetimeLocal(value, relativeAnchorAt)
     : { amount: '', unit: 'D' as RelativeDurationUnit }
@@ -85,6 +88,7 @@ export function ScheduleDatetimeField({
               type="button"
               onClick={() => onChange('')}
               disabled={disabled}
+              aria-label={`Clear ${displayLabel}`}
               className="text-[11px] font-medium text-accent-fg hover:text-indigo-500 disabled:opacity-50 dark:text-indigo-400"
             >
               Clear
@@ -97,6 +101,7 @@ export function ScheduleDatetimeField({
             type="button"
             onClick={() => onChange('')}
             disabled={disabled}
+            aria-label={`Clear ${displayLabel}`}
             className="text-[11px] font-medium text-accent-fg hover:text-indigo-500 disabled:opacity-50 dark:text-indigo-400"
           >
             Clear
@@ -114,6 +119,8 @@ export function ScheduleDatetimeField({
               step={1}
               inputMode="numeric"
               placeholder="e.g. 7"
+              aria-label={displayLabel}
+              aria-describedby={hintId}
               value={parts.amount}
               disabled={disabled}
               onChange={(e) => {
@@ -161,6 +168,7 @@ export function ScheduleDatetimeField({
             <input
               id={`${id}-time`}
               type="time"
+              aria-label={`${displayLabel} time`}
               value={value ? timeLocal : defaultTime}
               disabled={disabled || !value}
               onChange={(e) => {
@@ -186,6 +194,8 @@ export function ScheduleDatetimeField({
         <input
           id={id}
           type="datetime-local"
+          aria-label={displayLabel}
+          aria-describedby={hintId}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
@@ -194,7 +204,7 @@ export function ScheduleDatetimeField({
       )}
 
       {displayHint ? (
-        <p className="mt-1 text-[11px] leading-snug text-fg-muted">
+        <p id={hintId} className="mt-1 text-[11px] leading-snug text-fg-muted">
           {displayHint}
         </p>
       ) : null}

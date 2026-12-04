@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -318,11 +319,15 @@ type ResolvedToken struct {
 	RateLimitPerMin *int
 }
 
+// ErrInvalidAccessKey is returned by ResolveBearer when the presented key is unknown,
+// revoked, expired, or malformed. Any other error is an infrastructure failure.
+var ErrInvalidAccessKey = errors.New("invalid access key")
+
 // ResolveBearer looks up a bearer secret and returns the token when valid.
 func ResolveBearer(ctx context.Context, pool *pgxpool.Pool, rawToken string, now time.Time) (*ResolvedToken, error) {
 	raw := strings.TrimSpace(rawToken)
 	if raw == "" || !strings.HasPrefix(raw, tokenPrefixLabel) {
-		return nil, errors.New("not an access key")
+		return nil, fmt.Errorf("%w: not an access key", ErrInvalidAccessKey)
 	}
 	h := hashSecret(raw)
 	var rt ResolvedToken
@@ -333,13 +338,13 @@ FROM auth.api_tokens
 WHERE token_hash = $1 AND revoked_at IS NULL
 `, h).Scan(&rt.ID, &rt.OwnerUserID, &rt.OrgID, &rt.ServiceAccountName, &rt.Scopes, &rt.CourseIDs, &expiresAt, &rt.RateLimitPerMin)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, errors.New("invalid access key")
+		return nil, ErrInvalidAccessKey
 	}
 	if err != nil {
 		return nil, err
 	}
 	if expiresAt != nil && !expiresAt.After(now) {
-		return nil, errors.New("expired access key")
+		return nil, fmt.Errorf("%w: expired", ErrInvalidAccessKey)
 	}
 	return &rt, nil
 }

@@ -202,6 +202,7 @@ export const OrgTaxSettingsPage = lazy(() => import('./pages/lms/org-tax-setting
 export const CheckoutSuccessPage = lazy(() => import('./pages/checkout/success'))
 export const CheckoutCancelPage = lazy(() => import('./pages/checkout/cancel'))
 export const CliAuthPage = lazy(() => import('./pages/cli-auth'))
+export const NotFoundPage = lazy(() => import('./pages/not-found-page'))
 export const ExploreCatalogPage = lazy(() => import('./pages/explore-catalog-page'))
 export const ExploreCoursePage = lazy(() => import('./pages/explore-course-page'))
 export const MarketplacePage = lazy(() => import('./pages/marketplace/marketplace-page'))

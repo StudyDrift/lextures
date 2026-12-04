@@ -129,7 +129,7 @@ export default function LearnersPage() {
     setError(null)
     try {
       await startLearnAs(id)
-      window.location.assign('/dashboard')
+      window.location.assign('/')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to Learn as')
       setBusyId(null)

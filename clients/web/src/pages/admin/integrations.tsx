@@ -182,7 +182,7 @@ export default function IntegrationsAdminPage() {
         <ul className="mt-8 grid gap-4 sm:grid-cols-2" data-testid="integration-grid">
           {integrations.map((conn) => (
             <li
-              key={conn.id ?? conn.provider}
+              key={`${conn.provider}:${conn.id ?? ""}`}
               data-testid={`integration-card-${conn.provider}`}
               className="rounded-lg border border-border-default p-4 dark:border-border-default"
             >

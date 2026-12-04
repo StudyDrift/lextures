@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Search, Star } from 'lucide-react'
+import { Search, Star, Store } from 'lucide-react'
+import { EmptyState } from '../components/ui'
 import { CourseHeroImage } from '../components/course-hero-image'
 import { formatPrice, type PublicCatalogCategory, type PublicCatalogCourse } from '../lib/public-catalog-api'
 import {
@@ -27,6 +28,10 @@ const SORTS = [
   { value: 'newest', label: 'Newest' },
   { value: 'relevance', label: 'Relevance' },
 ] as const
+
+const UNAVAILABLE_CATALOG = 'Course catalog is not available.'
+const UNAVAILABLE_MARKETPLACE = 'Course marketplace is not available.'
+const EXPLORE_UNAVAILABLE_TITLE = 'The course catalog isn\u2019t available'
 
 function priceParams(price: string): { priceMax?: number } {
   if (price === 'free') return { priceMax: 0 }
@@ -111,6 +116,7 @@ export default function ExploreCatalogPage() {
   const level = params.get('level') ?? ''
   const price = params.get('price') ?? 'any'
   const sort = params.get('sort') ?? 'popular'
+  const hasFilters = Boolean(q || category || level || price !== 'any')
 
   // Debounced search box → URL query param.
   const debounceRef = useRef<number | undefined>(undefined)
@@ -191,6 +197,24 @@ export default function ExploreCatalogPage() {
         /* keep existing results on pagination error */
       })
   }, [nextCursor, q, category, level, price, sort])
+
+  // M6 — both the public catalog and the marketplace fallback 404 when switched off; say so
+  // plainly instead of a red error box or a misleading "no courses found".
+  if (error === UNAVAILABLE_CATALOG || error === UNAVAILABLE_MARKETPLACE) {
+    return (
+      <div className="min-h-screen bg-surface-base px-4 py-10" data-testid="explore-unavailable">
+        <div className="mx-auto max-w-xl">
+          <h1 className="mb-6 text-2xl font-bold text-fg-default">Explore courses</h1>
+          <EmptyState
+            icon={Store}
+            title={EXPLORE_UNAVAILABLE_TITLE}
+            body="Public course browsing is turned off on this site."
+            primaryAction={{ label: 'Go to home page', to: '/' }}
+          />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-surface-base">
@@ -318,10 +342,12 @@ export default function ExploreCatalogPage() {
           ) : courses.length === 0 ? (
             <div className="rounded-xl border border-border-default bg-surface-raised p-10 text-center dark:border-border-subtle dark:bg-surface-raised">
               <p className="text-base font-medium text-fg-default">
-                No courses found
+                {hasFilters ? 'No courses found' : 'No courses are listed yet'}
               </p>
               <p className="mt-1 text-sm text-fg-muted">
-                Try a different search term or clear your filters.
+                {hasFilters
+                  ? 'Try a different search term or clear your filters.'
+                  : 'Check back later — published courses will appear here.'}
               </p>
             </div>
           ) : (

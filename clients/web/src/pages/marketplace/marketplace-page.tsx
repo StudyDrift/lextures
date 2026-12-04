@@ -45,17 +45,20 @@ function MarketplaceCourseCard({
   ownedLabel,
   buyLabel,
   locale,
+  paymentsEnabled,
 }: {
   course: MarketplaceCard
   freeLabel: string
   ownedLabel: string
   buyLabel: string
   locale?: string
+  /** M6 — hide Buy when neither payments nor Stripe billing is on (checkout would 404). */
+  paymentsEnabled: boolean
 }) {
   const navigate = useNavigate()
   const impersonating = useImpersonatingSession()
   const accessibleName = marketplaceCardAccessibleName(course, freeLabel, ownedLabel, locale)
-  const showBuy = course.priceCents > 0 && !course.owned && !impersonating
+  const showBuy = paymentsEnabled && course.priceCents > 0 && !course.owned && !impersonating
   const slug = course.slug || course.courseCode
   return (
     <article className="relative flex flex-col overflow-hidden rounded-2xl border border-border-default bg-surface-raised shadow-sm motion-safe:transition-[box-shadow,border-color] hover:border-indigo-200 hover:shadow-md dark:border-border-default dark:bg-surface-raised dark:hover:border-indigo-800">
@@ -143,7 +146,13 @@ function MarketplaceCourseCard({
 
 export default function MarketplacePage() {
   const { t, i18n } = useTranslation('common')
-  const { ffCourseMarketplace, loading: featuresLoading } = usePlatformFeatures()
+  const {
+    ffCourseMarketplace,
+    ffPaymentsEnabled,
+    ffStripeBilling,
+    loading: featuresLoading,
+  } = usePlatformFeatures()
+  const paymentsEnabled = ffPaymentsEnabled || ffStripeBilling
   const [params, setParams] = useSearchParams()
   const searchId = useId()
   const [courses, setCourses] = useState<MarketplaceCard[]>([])
@@ -448,6 +457,7 @@ export default function MarketplacePage() {
                   freeLabel={freeLabel}
                   ownedLabel={ownedLabel}
                   buyLabel={t('marketplace.buyNow')}
+                  paymentsEnabled={paymentsEnabled}
                   locale={i18n.language}
                 />
               </li>

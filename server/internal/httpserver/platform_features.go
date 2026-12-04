@@ -74,27 +74,29 @@ type platformFeaturesJSON struct {
 	FFMobileBoardsAdvanced             bool `json:"ffMobileBoardsAdvanced"`
 	// FFMobileContentTools gates the CT.M3 native content tool host on iOS/Android.
 	// Always on (platform master removed); JSON key kept for client kill-switch parity.
-	FFMobileContentTools        bool `json:"ffMobileContentTools"`
-	FFParentPortal              bool `json:"ffParentPortal"`
-	FFParentPortalV2            bool `json:"ffParentPortalV2"`
-	FFReportCards               bool `json:"ffReportCards"`
-	FFLibrary                   bool `json:"ffLibrary"`
-	FFBroadcasts                bool `json:"ffBroadcasts"`
-	FFClassroomSignals          bool `json:"ffClassroomSignals"`
-	FFConferenceScheduling      bool `json:"ffConferenceScheduling"`
-	FFDemographics              bool `json:"ffDemographics"`
-	FFContentFilterIntegration  bool `json:"ffContentFilterIntegration"`
-	FFSISIntegration            bool `json:"ffSisIntegration"`
-	FFCatalogIntegration        bool `json:"ffCatalogIntegration"`
-	FFEnrollmentStateMachine    bool `json:"ffEnrollmentStateMachine"`
-	FFIncompleteGradeWorkflow   bool `json:"ffIncompleteGradeWorkflow"`
-	FFUiMode                    bool `json:"ffUiMode"`
-	FFGradeSubmission           bool `json:"ffGradeSubmission"`
-	FFWhatifGrades              bool `json:"ffWhatifGrades"`
-	FFGradeCurving              bool `json:"ffGradeCurving"`
-	FFAcademicCalendar          bool `json:"ffAcademicCalendar"`
-	FFPlagiarismChecks          bool `json:"ffPlagiarismChecks"`
-	FFCourseEvaluations         bool `json:"ffCourseEvaluations"`
+	FFMobileContentTools       bool `json:"ffMobileContentTools"`
+	FFParentPortal             bool `json:"ffParentPortal"`
+	FFParentPortalV2           bool `json:"ffParentPortalV2"`
+	FFReportCards              bool `json:"ffReportCards"`
+	FFLibrary                  bool `json:"ffLibrary"`
+	FFBroadcasts               bool `json:"ffBroadcasts"`
+	FFClassroomSignals         bool `json:"ffClassroomSignals"`
+	FFConferenceScheduling     bool `json:"ffConferenceScheduling"`
+	FFDemographics             bool `json:"ffDemographics"`
+	FFContentFilterIntegration bool `json:"ffContentFilterIntegration"`
+	FFSISIntegration           bool `json:"ffSisIntegration"`
+	FFCatalogIntegration       bool `json:"ffCatalogIntegration"`
+	FFEnrollmentStateMachine   bool `json:"ffEnrollmentStateMachine"`
+	FFIncompleteGradeWorkflow  bool `json:"ffIncompleteGradeWorkflow"`
+	FFUiMode                   bool `json:"ffUiMode"`
+	FFGradeSubmission          bool `json:"ffGradeSubmission"`
+	FFWhatifGrades             bool `json:"ffWhatifGrades"`
+	FFGradeCurving             bool `json:"ffGradeCurving"`
+	FFAcademicCalendar         bool `json:"ffAcademicCalendar"`
+	FFPlagiarismChecks         bool `json:"ffPlagiarismChecks"`
+	FFCourseEvaluations        bool `json:"ffCourseEvaluations"`
+	// ModeratedGradingEnabled lets the SPA hide moderation UI when the platform flag is off (QA M6).
+	ModeratedGradingEnabled     bool `json:"moderatedGradingEnabled"`
 	FFProctoringIntegration     bool `json:"ffProctoringIntegration"`
 	FFCoCurricularTranscript    bool `json:"ffCoCurricularTranscript"`
 	FFLibraryIntegration        bool `json:"ffLibraryIntegration"`
@@ -281,6 +283,7 @@ func platformFeaturesFromConfig(cfg config.Config) platformFeaturesJSON {
 		FFAcademicCalendar:          cfg.FFAcademicCalendar,
 		FFPlagiarismChecks:          cfg.FFPlagiarismChecks,
 		FFCourseEvaluations:         cfg.FFCourseEvaluations,
+		ModeratedGradingEnabled:     cfg.ModeratedGradingEnabled,
 		FFProctoringIntegration:     cfg.FFProctoringIntegration,
 		FFCoCurricularTranscript:    cfg.FFCoCurricularTranscript,
 		FFLibraryIntegration:        cfg.FFLibraryIntegration,

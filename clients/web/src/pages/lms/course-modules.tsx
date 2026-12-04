@@ -67,6 +67,7 @@ import { AddModuleItemMenu, type ModuleItemKind } from './add-module-item-menu'
 import { CourseModulesLoadingSkeleton } from '../../components/ui/lms-content-skeletons'
 import { Button } from '../../components/ui/button'
 import { IconSwap } from '../../components/ui/icon-swap'
+import { Menu, type MenuItem } from '../../components/ui/menu'
 import { FeatureHelpTrigger } from '../../components/feature-help/feature-help-trigger'
 import { toast, toastWithUndo } from '../../lib/lms-toast'
 import { LmsPage } from './lms-page'
@@ -687,21 +688,22 @@ function ModulePublishMenu({
   onUnpublishAllItems: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
-
-  useEffect(() => {
-    if (!menuOpen) return
-    function onDoc(e: MouseEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) setMenuOpen(false)
-    }
-    document.addEventListener('mousedown', onDoc)
-    return () => document.removeEventListener('mousedown', onDoc)
-  }, [menuOpen])
+  const menuItems: MenuItem[] = item.published
+    ? [
+        { id: 'unpublish-module', label: 'Unpublish Module Only', onSelect: onUnpublishModuleOnly },
+        { id: 'unpublish-all', label: 'Unpublish All Items', onSelect: onUnpublishAllItems },
+      ]
+    : [
+        { id: 'publish-module', label: 'Publish Module Only', onSelect: onPublishModuleOnly },
+        { id: 'publish-all', label: 'Publish All Items', onSelect: onPublishAllItems },
+      ]
 
   return (
-    <div ref={rootRef} className="relative">
+    <div className="relative">
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled || busy}
         aria-haspopup="menu"
@@ -727,66 +729,15 @@ function ModulePublishMenu({
           iconClassName="h-4 w-4"
         />
       </button>
-      {menuOpen && (
-        <div
-          id={menuId}
-          role="menu"
-          aria-label="Module visibility options"
-          className="absolute end-0 z-50 mt-1 min-w-[11rem] overflow-hidden rounded-xl border border-border-default bg-surface-raised py-1 shadow-lg shadow-slate-900/10 dark:border-border-default dark:bg-surface-overlay dark:shadow-black/40"
-        >
-          {item.published ? (
-            <>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onUnpublishModuleOnly()
-                  setMenuOpen(false)
-                }}
-                className="flex w-full px-2.5 py-2 text-start text-sm font-medium text-fg-default transition-[background-color,color,border-color] hover:bg-surface-base dark:text-fg-default dark:hover:bg-neutral-700/80"
-              >
-                Unpublish Module Only
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onUnpublishAllItems()
-                  setMenuOpen(false)
-                }}
-                className="flex w-full border-t border-border-subtle px-2.5 py-2 text-start text-sm font-medium text-fg-default transition-[background-color,color,border-color] hover:bg-surface-base dark:border-border-default dark:text-fg-default dark:hover:bg-neutral-700/80"
-              >
-                Unpublish All Items
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onPublishModuleOnly()
-                  setMenuOpen(false)
-                }}
-                className="flex w-full px-2.5 py-2 text-start text-sm font-medium text-fg-default transition-[background-color,color,border-color] hover:bg-surface-base dark:text-fg-default dark:hover:bg-neutral-700/80"
-              >
-                Publish Module Only
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onPublishAllItems()
-                  setMenuOpen(false)
-                }}
-                className="flex w-full border-t border-border-subtle px-2.5 py-2 text-start text-sm font-medium text-fg-default transition-[background-color,color,border-color] hover:bg-surface-base dark:border-border-default dark:text-fg-default dark:hover:bg-neutral-700/80"
-              >
-                Publish All Items
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      <Menu
+        id={menuId}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        anchorRef={triggerRef}
+        items={menuItems}
+        placement="bottom-end"
+        aria-label="Module visibility options"
+      />
     </div>
   )
 }
@@ -811,17 +762,12 @@ function ModuleItemRowActions({
   onMoveToIndex?: (childId: string, toIndex: number) => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
-
-  useEffect(() => {
-    if (!menuOpen) return
-    function onDoc(e: MouseEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) setMenuOpen(false)
-    }
-    document.addEventListener('mousedown', onDoc)
-    return () => document.removeEventListener('mousedown', onDoc)
-  }, [menuOpen])
+  const menuItems: MenuItem[] = [
+    { id: 'edit-title', label: 'Edit title', onSelect: onEditTitle },
+    { id: 'archive', label: 'Archive', danger: true, onSelect: onArchive },
+  ]
 
   return (
     <div className="flex shrink-0 items-center gap-1 sm:gap-0.5">
@@ -854,8 +800,9 @@ function ModuleItemRowActions({
           iconClassName="h-4 w-4"
         />
       </button>
-      <div ref={rootRef} className="relative">
+      <div className="relative">
         <button
+          ref={triggerRef}
           type="button"
           disabled={disabled || busy}
           aria-haspopup="menu"
@@ -870,37 +817,15 @@ function ModuleItemRowActions({
         >
           <MoreVertical className="h-4 w-4" strokeWidth={2} aria-hidden />
         </button>
-        {menuOpen && (
-          <div
-            id={menuId}
-            role="menu"
-            aria-label="Module item actions"
-            className="absolute end-0 z-50 mt-1 min-w-[10rem] overflow-hidden rounded-xl border border-border-default bg-surface-raised py-1 shadow-lg shadow-slate-900/10 dark:border-border-default dark:bg-surface-overlay dark:shadow-black/40"
-          >
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                onEditTitle()
-                setMenuOpen(false)
-              }}
-              className="flex w-full px-2.5 py-2 text-start text-sm font-medium text-fg-default transition-[background-color,color,border-color] hover:bg-surface-base dark:text-fg-default dark:hover:bg-neutral-700/80"
-            >
-              Edit title
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                onArchive()
-                setMenuOpen(false)
-              }}
-              className="flex w-full border-t border-border-subtle px-2.5 py-2 text-start text-sm font-medium text-rose-700 transition-[background-color,color,border-color] hover:bg-rose-50 dark:border-border-default dark:text-rose-300 dark:hover:bg-rose-950/50"
-            >
-              Archive
-            </button>
-          </div>
-        )}
+        <Menu
+          id={menuId}
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          anchorRef={triggerRef}
+          items={menuItems}
+          placement="bottom-end"
+          aria-label="Module item actions"
+        />
       </div>
     </div>
   )

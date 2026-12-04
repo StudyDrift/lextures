@@ -8,10 +8,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lextures/lextures/server/internal/auth/sessionversion"
@@ -34,7 +36,21 @@ const (
 var (
 	ErrInvalidToken = errors.New("invalid token")
 	ErrExpiredToken = errors.New("expired token")
+	// ErrAuthUnavailable means the credential could not be checked because a
+	// backing store (Postgres) failed. Callers must answer 503, not 401, so a
+	// transient outage does not sign every client out.
+	ErrAuthUnavailable = errors.New("authentication store unavailable")
 )
+
+// storeErr maps a lookup error from a session/token store to an auth error:
+// a missing row means the credential is not valid; anything else is an
+// infrastructure failure wrapped in ErrAuthUnavailable.
+func storeErr(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrInvalidToken
+	}
+	return fmt.Errorf("%w: %w", ErrAuthUnavailable, err)
+}
 
 // AuthUser is the identity encoded in login JWTs.
 type AuthUser struct {
@@ -222,14 +238,14 @@ func (s *JWTSigner) Verify(ctx context.Context, token string) (AuthUser, error) 
 		}
 		cur, err := sessionversion.Read(ctx, s.pool, uid)
 		if err != nil {
-			return AuthUser{}, ErrInvalidToken
+			return AuthUser{}, storeErr(err)
 		}
 		if claims.SessionVersion != cur {
 			return AuthUser{}, ErrInvalidToken
 		}
 		invAt, err := tokeninvalidation.Read(ctx, s.pool, uid)
 		if err != nil {
-			return AuthUser{}, ErrInvalidToken
+			return AuthUser{}, storeErr(err)
 		}
 		if invAt != nil && claims.Issued > 0 {
 			issued := time.Unix(claims.Issued, 0).UTC()

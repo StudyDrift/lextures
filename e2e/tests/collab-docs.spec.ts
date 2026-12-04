@@ -180,6 +180,50 @@ test.describe('Collaborative documents', () => {
     await expectCollabConnectionStatus(page).toBeVisible({ timeout: 15000 })
   })
 
+  // QA M9: the relay sent a zero-length SyncStep1 payload, so Yjs threw
+  // "Unexpected end of array" on every open. The handshake must decode cleanly and edits
+  // must survive a reload.
+  test('API-created doc syncs without Yjs decode errors and persists edits', async ({
+    coursePage: page,
+    seededCourse,
+  }) => {
+    const yjsErrors: string[] = []
+    const isYjsError = (text: string) => /unexpected end of array|yjs update/i.test(text)
+    page.on('pageerror', (err) => {
+      if (isYjsError(err.message)) yjsErrors.push(err.message)
+    })
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && isYjsError(msg.text())) yjsErrors.push(msg.text())
+    })
+
+    await apiEnableCollabDocs(seededCourse.instructorToken, seededCourse.courseCode)
+    const doc = await apiCreateCollabDoc(
+      seededCourse.instructorToken,
+      seededCourse.courseCode,
+      'Sync Handshake Doc',
+    )
+
+    const url = `/courses/${seededCourse.courseCode}/collab-docs/${doc.id}`
+    await page.goto(url)
+    await expectCollabConnectionStatus(page).toHaveText(/live/i, { timeout: 15000 })
+    const editor = page.locator('[contenteditable="true"]').first()
+    await expect(editor).toBeVisible({ timeout: 15000 })
+    await editor.click()
+    const marker = `m9-${Date.now()}`
+    await page.keyboard.type(marker)
+    await expect(editor).toContainText(marker)
+
+    // The relay persists updates asynchronously; reload until the stored state comes back.
+    await expect(async () => {
+      await page.reload()
+      await expectCollabConnectionStatus(page).toHaveText(/live/i, { timeout: 10000 })
+      await expect(page.locator('[contenteditable="true"]').first()).toContainText(marker, {
+        timeout: 5000,
+      })
+    }).toPass({ timeout: 30000 })
+    expect(yjsErrors, 'Yjs sync errors').toEqual([])
+  })
+
   // -----------------------------------------------------------------------
   // Delete
   // -----------------------------------------------------------------------

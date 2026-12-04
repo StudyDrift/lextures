@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { usePlatformFeatures } from '../context/platform-features-context'
+import { authorizedFetch } from '../lib/api'
 import { formatDate } from '../lib/format'
 
 const API = '/api/v1/compliance/gdpr'
@@ -53,8 +54,8 @@ export default function PrivacyCentrePage() {
     async function load() {
       try {
         const [cRes, dRes] = await Promise.all([
-          fetch(API + '/consents'),
-          fetch(API + '/dsar'),
+          authorizedFetch(API + '/consents'),
+          authorizedFetch(API + '/dsar'),
         ])
         if (cRes.ok) {
           const data = await cRes.json()
@@ -63,6 +64,13 @@ export default function PrivacyCentrePage() {
         if (dRes.ok) {
           const data = await dRes.json()
           setDsars(data.requests ?? [])
+        }
+        if (!cRes.ok && !dRes.ok) {
+          setError('Failed to load privacy data.')
+        } else if (!cRes.ok) {
+          setError('Failed to load your consents.')
+        } else if (!dRes.ok) {
+          setError('Failed to load your data requests.')
         }
       } catch {
         setError('Failed to load privacy data.')
@@ -77,7 +85,7 @@ export default function PrivacyCentrePage() {
     setSubmitting(true)
     setMessage(null)
     try {
-      const res = await fetch(`${API}/consents/${id}`, { method: 'DELETE' })
+      const res = await authorizedFetch(`${API}/consents/${id}`, { method: 'DELETE' })
       if (res.ok) {
         setConsents((prev) =>
           prev.map((c) =>
@@ -88,6 +96,8 @@ export default function PrivacyCentrePage() {
       } else {
         setMessage('Failed to withdraw consent.')
       }
+    } catch {
+      setMessage('Failed to withdraw consent.')
     } finally {
       setSubmitting(false)
     }
@@ -98,7 +108,7 @@ export default function PrivacyCentrePage() {
     setSubmitting(true)
     setMessage(null)
     try {
-      const res = await fetch(`${API}/dsar`, {
+      const res = await authorizedFetch(`${API}/dsar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requestType: dsarType }),
@@ -106,16 +116,20 @@ export default function PrivacyCentrePage() {
       if (res.status === 201) {
         const data = await res.json()
         setMessage(`Request submitted. We will respond within 30 days. Reference: ${data.id}`)
-        const dRes = await fetch(API + '/dsar')
+        const dRes = await authorizedFetch(API + '/dsar')
         if (dRes.ok) {
           const d = await dRes.json()
           setDsars(d.requests ?? [])
+        } else {
+          setError('Failed to refresh your data requests.')
         }
       } else if (res.status === 409) {
         setMessage('Your request is already in progress. Please wait for the current one to complete.')
       } else {
         setMessage('Failed to submit request.')
       }
+    } catch {
+      setMessage('Failed to submit request.')
     } finally {
       setSubmitting(false)
     }

@@ -653,11 +653,11 @@
       "titleTooltip": 0
     },
     "src/components/boards/create-board-dialog.tsx": {
-      "rawButton": 5,
+      "rawButton": 3,
       "rawInput": 4,
       "rawSelect": 1,
       "rawTextarea": 1,
-      "roleDialog": 1,
+      "roleDialog": 0,
       "roleMenu": 0,
       "roleTablist": 1,
       "titleTooltip": 0
@@ -2302,16 +2302,6 @@
       "roleTablist": 0,
       "titleTooltip": 0
     },
-    "src/components/live-quiz/template-picker-dialog.tsx": {
-      "rawButton": 2,
-      "rawInput": 0,
-      "rawSelect": 0,
-      "rawTextarea": 0,
-      "roleDialog": 1,
-      "roleMenu": 0,
-      "roleTablist": 0,
-      "titleTooltip": 0
-    },
     "src/components/live-quiz/type-answer-editor.tsx": {
       "rawButton": 2,
       "rawInput": 2,
@@ -2853,11 +2843,11 @@
       "titleTooltip": 0
     },
     "src/components/settings/admin-service-tokens-panel.tsx": {
-      "rawButton": 5,
+      "rawButton": 2,
       "rawInput": 3,
       "rawSelect": 0,
       "rawTextarea": 0,
-      "roleDialog": 1,
+      "roleDialog": 0,
       "roleMenu": 0,
       "roleTablist": 0,
       "titleTooltip": 0
@@ -4523,11 +4513,11 @@
       "titleTooltip": 2
     },
     "src/pages/lms/course-enrollments.tsx": {
-      "rawButton": 29,
+      "rawButton": 26,
       "rawInput": 2,
       "rawSelect": 6,
       "rawTextarea": 3,
-      "roleDialog": 6,
+      "roleDialog": 5,
       "roleMenu": 0,
       "roleTablist": 1,
       "titleTooltip": 3
@@ -4633,11 +4623,11 @@
       "titleTooltip": 1
     },
     "src/pages/lms/course-live-page.tsx": {
-      "rawButton": 7,
+      "rawButton": 5,
       "rawInput": 4,
       "rawSelect": 1,
       "rawTextarea": 0,
-      "roleDialog": 1,
+      "roleDialog": 0,
       "roleMenu": 0,
       "roleTablist": 0,
       "titleTooltip": 1
@@ -4743,11 +4733,11 @@
       "titleTooltip": 4
     },
     "src/pages/lms/course-my-grades.tsx": {
-      "rawButton": 4,
+      "rawButton": 1,
       "rawInput": 1,
       "rawSelect": 0,
       "rawTextarea": 0,
-      "roleDialog": 1,
+      "roleDialog": 0,
       "roleMenu": 0,
       "roleTablist": 0,
       "titleTooltip": 6
@@ -4763,11 +4753,11 @@
       "titleTooltip": 2
     },
     "src/pages/lms/course-office-hours-page.tsx": {
-      "rawButton": 11,
+      "rawButton": 7,
       "rawInput": 4,
       "rawSelect": 2,
       "rawTextarea": 1,
-      "roleDialog": 2,
+      "roleDialog": 0,
       "roleMenu": 0,
       "roleTablist": 0,
       "titleTooltip": 1
@@ -4803,11 +4793,11 @@
       "titleTooltip": 0
     },
     "src/pages/lms/course-question-bank-page.tsx": {
-      "rawButton": 11,
+      "rawButton": 9,
       "rawInput": 6,
       "rawSelect": 3,
       "rawTextarea": 5,
-      "roleDialog": 3,
+      "roleDialog": 2,
       "roleMenu": 0,
       "roleTablist": 0,
       "titleTooltip": 3

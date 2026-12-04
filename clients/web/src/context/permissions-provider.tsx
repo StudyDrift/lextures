@@ -25,11 +25,17 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
   const [permissionStrings, setPermissionStrings] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [loadedCourseCode, setLoadedCourseCode] = useState<string | null>(null)
+  /** Only the latest refresh may commit, so a slow response for a previous course cannot win. */
+  const requestSeqRef = useRef(0)
 
   const refresh = useCallback(async () => {
+    const seq = ++requestSeqRef.current
+    const courseCode = courseCodeFromPathname(pathnameRef.current)
     const token = getAccessToken()
     if (!token) {
       setPermissionStrings([])
+      setLoadedCourseCode(courseCode)
       setLoading(false)
       setError(null)
       return
@@ -37,7 +43,6 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError(null)
     try {
-      const courseCode = courseCodeFromPathname(pathnameRef.current)
       let list: string[]
       if (courseCode && getCourseViewAs(courseCode) === 'student') {
         try {
@@ -53,12 +58,17 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
       } else {
         list = await fetchMyPermissionStrings()
       }
+      if (seq !== requestSeqRef.current) return
       setPermissionStrings(list)
     } catch (e) {
+      if (seq !== requestSeqRef.current) return
       setPermissionStrings([])
       setError(e instanceof Error ? e.message : 'Could not load permissions.')
     } finally {
-      setLoading(false)
+      if (seq === requestSeqRef.current) {
+        setLoadedCourseCode(courseCode)
+        setLoading(false)
+      }
     }
   }, [])
 
@@ -92,8 +102,9 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
       error,
       allows,
       refresh,
+      loadedCourseCode,
     }),
-    [permissionStrings, loading, error, allows, refresh],
+    [permissionStrings, loading, error, allows, refresh, loadedCourseCode],
   )
 
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { usePlatformFeatures } from '../context/platform-features-context'
 import {
-  fetchBotUserLinks,
+  fetchBotUserLinkState,
   startBotUserLink,
   unlinkBotUser,
   type BotPlatform,
@@ -21,17 +22,36 @@ type Props = {
 
 /** Settings panel for linking Slack/Discord for slash commands and DM reminders (plan 16.6). */
 export function BotConnectedAccountsPanel({ embedded = false }: Props) {
+  const { ffBotSlack, ffBotDiscord } = usePlatformFeatures()
   const [links, setLinks] = useState<BotUserLink[]>([])
+  const [available, setAvailable] = useState<Partial<Record<BotPlatform, boolean>> | undefined>(
+    undefined,
+  )
+  const [loaded, setLoaded] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
     try {
-      setLinks(await fetchBotUserLinks())
+      const state = await fetchBotUserLinkState()
+      setLinks(state.links)
+      setAvailable(state.available)
     } catch {
+      // Bots unavailable on this environment (e.g. 501) — nothing can be linked.
       setLinks([])
+      setAvailable({})
+    } finally {
+      setLoaded(true)
     }
   }, [])
+
+  // M6 — only offer "Link" when the platform is switched on and configured server-side.
+  function canLink(platform: BotPlatform): boolean {
+    if (available) return available[platform] === true
+    if (platform === 'slack') return ffBotSlack === true
+    if (platform === 'discord') return ffBotDiscord === true
+    return false
+  }
 
   useEffect(() => {
     void reload()
@@ -65,6 +85,10 @@ export function BotConnectedAccountsPanel({ embedded = false }: Props) {
     return links.find((l) => l.platform === platform)
   }
 
+  const visiblePlatforms = loaded
+    ? PLATFORMS.filter((platform) => canLink(platform) || Boolean(isLinked(platform)))
+    : []
+
   return (
     <div className={embedded ? '' : 'mt-10 border-t border-border-default pt-8 dark:border-border-default'}>
       <h3 className="text-sm font-medium text-fg-default">Messaging apps</h3>
@@ -77,8 +101,14 @@ export function BotConnectedAccountsPanel({ embedded = false }: Props) {
           {msg}
         </p>
       ) : null}
+      {loaded && visiblePlatforms.length === 0 ? (
+        <p className="mt-4 text-sm text-fg-muted" data-testid="bot-links-unavailable">
+          Slack and Discord aren&apos;t set up on this server yet. Ask an administrator if you&apos;d
+          like to use them.
+        </p>
+      ) : null}
       <ul className="mt-4 space-y-2">
-        {PLATFORMS.map((platform) => {
+        {visiblePlatforms.map((platform) => {
           const linked = isLinked(platform)
           return (
             <li

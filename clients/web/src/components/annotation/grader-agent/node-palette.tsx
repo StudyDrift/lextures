@@ -42,7 +42,7 @@ type PaletteItemConfig = {
 }
 
 const PALETTE_SURFACE_CLASS =
-  'rounded-xl bg-surface-raised shadow-sm ring-1 ring-black/[0.05] hover:shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_1px_2px_-1px_rgba(0,0,0,0.08),0_2px_4px_0_rgba(0,0,0,0.04)] motion-safe:transition-[box-shadow,transform] motion-safe:active:scale-[0.98] dark:bg-surface-raised dark:ring-white/10 dark:hover:ring-white/[0.13]'
+  'rounded-xl bg-surface-raised shadow-sm ring-1 ring-black/[0.05] hover:shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_1px_2px_-1px_rgba(0,0,0,0.08),0_2px_4px_0_rgba(0,0,0,0.04)] motion-safe:transition-[box-shadow,transform] motion-safe:active:scale-[0.96] dark:bg-surface-raised dark:ring-white/10 dark:hover:ring-white/[0.13]'
 
 const INPUT_ITEMS: PaletteItemConfig[] = [
   {

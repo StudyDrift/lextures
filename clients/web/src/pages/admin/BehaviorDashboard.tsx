@@ -6,7 +6,7 @@ import {
   type BehaviorDashboardResponse,
   type BehaviorCategory,
 } from '../../lib/behavior-api'
-import { authorizedFetch } from '../../lib/api'
+import { fetchMyOrgId } from '../../lib/me-org'
 
 function thisMonday(): string {
   const d = new Date()
@@ -27,12 +27,11 @@ export default function BehaviorDashboard() {
   useEffect(() => {
     void (async () => {
       try {
-        const res = await authorizedFetch('/api/v1/me')
-        if (!res.ok) return
-        const me = (await res.json()) as { orgId?: string }
-        if (me.orgId) setOrgId(me.orgId)
-      } catch {
-        // ignore
+        const oid = await fetchMyOrgId()
+        if (oid) setOrgId(oid)
+        else setError('Your account is not linked to an organization.')
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not load profile.')
       }
     })()
   }, [])

@@ -42,6 +42,8 @@ export default function MarketplaceCoursePage() {
   const {
     ffCourseMarketplace,
     ffCourseCoupons,
+    ffPaymentsEnabled,
+    ffStripeBilling,
     loading: featuresLoading,
   } = usePlatformFeatures()
   const [detail, setDetail] = useState<MarketplaceCourseDetail | null>(null)
@@ -265,6 +267,14 @@ export default function MarketplaceCoursePage() {
   const showCouponField =
     couponsEnabled && !owned && listPriceCents > 0 && !loading && Boolean(course)
   const hidePaidBuy = impersonating && !owned && !isFree && !isFreeAfterCoupon
+  // M6 — a paid checkout 404s when payments are off; disable Buy and say why.
+  const paymentsUnavailable =
+    !featuresLoading &&
+    !ffPaymentsEnabled &&
+    !ffStripeBilling &&
+    !owned &&
+    !isFree &&
+    !isFreeAfterCoupon
 
   return (
     <LmsPage title={course?.title ?? t('marketplace.title')}>
@@ -413,13 +423,18 @@ export default function MarketplaceCoursePage() {
                 aria-describedby={`${priceId} ${statusId}`}
                 aria-busy={ctaPending}
                 loading={ctaPending}
-                disabled={ctaPending}
+                disabled={ctaPending || paymentsUnavailable}
                 onClick={() => void onCtaClick()}
                 data-testid="marketplace-cta"
               >
                 {ctaLabel}
               </Button>
               )}
+              {paymentsUnavailable && !hidePaidBuy ? (
+                <p className="max-w-xs text-end text-sm text-fg-muted" data-testid="marketplace-payments-disabled">
+                  {t('marketplace.paymentsDisabledBody')}
+                </p>
+              ) : null}
               <span id={statusId} className="sr-only" aria-live="polite">
                 {ctaPending ? t('marketplace.cta.processing') : (ctaError ?? '')}
               </span>

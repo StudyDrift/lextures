@@ -95,6 +95,24 @@ function settingsSubLabel(view: ReturnType<typeof settingsViewFromPathname>): st
       return 'Cloud file pickers'
     case 'oer-providers':
       return 'OER library'
+    case 'integrations':
+      return 'Integrations'
+    case 'email-templates':
+      return 'Email templates'
+    case 'lrs-integrations':
+      return 'Learning Record Stores'
+    case 'transcripts':
+      return 'Transcripts'
+    case 'advising':
+      return 'Advising'
+    case 'archive':
+      return 'Archive'
+    case 'people':
+      return 'People'
+    case 'courses':
+      return 'Courses'
+    case 'feedback':
+      return 'Feedback'
     default:
       return 'Account'
   }

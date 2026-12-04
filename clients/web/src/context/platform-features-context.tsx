@@ -167,6 +167,12 @@ export type PlatformFeatures = {
   ffIqGuestJoin: boolean
   ffIqAiGeneration: boolean
   ffEmailSes: boolean
+  /** Plan 16.2 — personal access keys and org service tokens. */
+  ffApiTokens?: boolean
+  ffBotSlack?: boolean
+  ffBotDiscord?: boolean
+  ffPublicCatalog?: boolean
+  moderatedGradingEnabled?: boolean
   loading: boolean
   refresh: () => Promise<void>
 }
@@ -635,6 +641,11 @@ export function PlatformFeaturesProvider({ children }: { children: ReactNode }) 
           ffIqGuestJoin: data.ffIqGuestJoin === true,
           ffIqAiGeneration: data.ffIqAiGeneration === true,
           ffEmailSes: data.ffEmailSes === true,
+          ffApiTokens: data.ffApiTokens === true,
+          ffBotSlack: data.ffBotSlack === true,
+          ffBotDiscord: data.ffBotDiscord === true,
+          ffPublicCatalog: data.ffPublicCatalog === true,
+          moderatedGradingEnabled: data.moderatedGradingEnabled !== false,
         }
         setFeatures({
           ...next,
@@ -749,6 +760,11 @@ export function PlatformFeaturesProvider({ children }: { children: ReactNode }) 
           ffIqGuestJoin: next.ffIqGuestJoin === true,
           ffIqAiGeneration: next.ffIqAiGeneration === true,
           ffEmailSes: next.ffEmailSes === true,
+          ffApiTokens: next.ffApiTokens === true,
+          ffBotSlack: next.ffBotSlack === true,
+          ffBotDiscord: next.ffBotDiscord === true,
+          ffPublicCatalog: next.ffPublicCatalog === true,
+          moderatedGradingEnabled: next.moderatedGradingEnabled !== false,
         })
         setPlatformFeaturesSnapshot(next)
       }

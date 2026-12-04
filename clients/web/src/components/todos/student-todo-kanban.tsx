@@ -154,7 +154,7 @@ function TodoDraggableCard({ item, overlay = false, isDragActive = false, weekBa
         isDragging && !overlay ? 'opacity-30' : '',
         overlay
           ? 'cursor-grabbing shadow-[0px_0px_0px_1px_rgba(0,0,0,0.08),0px_8px_24px_-4px_rgba(0,0,0,0.12)] ring-2 ring-indigo-400/40'
-          : ['cursor-grab active:scale-[0.98] active:cursor-grabbing', CARD_SHADOW_HOVER].join(' '),
+          : ['cursor-grab active:scale-[0.96] active:cursor-grabbing', CARD_SHADOW_HOVER].join(' '),
       ]
         .filter(Boolean)
         .join(' ')}

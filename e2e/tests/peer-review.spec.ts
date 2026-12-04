@@ -15,15 +15,24 @@ import {
   apiEnroll,
 } from '../fixtures/api.js'
 
+// The 404 gate check flips the global ffPeerReview flag off. Under fullyParallel it ran beside
+// the tests below in other workers and turned the feature off underneath them, so run this
+// file's tests in one worker, in order, and always switch the flag back on.
+test.describe.configure({ mode: 'default' })
+
 test.describe('Peer Review', () => {
   test('assigned endpoint returns 404 when feature is disabled', async ({ seededCourse }) => {
     // Peer review defaults ON after the platform flag audit; force off for the gate check.
     await apiSetPeerReview(false)
-    const apiBase = process.env.E2E_API_URL ?? 'http://localhost:8080'
-    const res = await fetch(`${apiBase}/api/v1/peer-review/assigned`, {
-      headers: { Authorization: `Bearer ${seededCourse.studentToken}` },
-    })
-    expect(res.status).toBe(404)
+    try {
+      const apiBase = process.env.E2E_API_URL ?? 'http://localhost:8080'
+      const res = await fetch(`${apiBase}/api/v1/peer-review/assigned`, {
+        headers: { Authorization: `Bearer ${seededCourse.studentToken}` },
+      })
+      expect(res.status).toBe(404)
+    } finally {
+      await apiSetPeerReview(true)
+    }
   })
 
   test('API round-trip after enabling feature', async ({ seededCourse }) => {

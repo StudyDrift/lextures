@@ -12,6 +12,7 @@ import {
   type CommentBankEntry,
 } from '../../lib/report-cards-api'
 import { authorizedFetch } from '../../lib/api'
+import { fetchMyOrgId } from '../../lib/me-org'
 import { LmsPage } from './lms-page'
 
 type RosterEntry = { userId: string; email: string; displayName?: string | null }
@@ -80,10 +81,8 @@ export default function CourseReportCards() {
   useEffect(() => {
     void (async () => {
       try {
-        const res = await authorizedFetch('/api/v1/me')
-        if (!res.ok) return
-        const me = (await res.json()) as { orgId?: string }
-        if (me.orgId) setOrgId(me.orgId)
+        const oid = await fetchMyOrgId()
+        if (oid) setOrgId(oid)
       } catch { /* ignore */ }
     })()
   }, [])

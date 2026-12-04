@@ -1,6 +1,6 @@
 import { authorizedFetch } from './api'
 import { formatDateTime } from './format'
-import { readApiErrorMessage } from './errors'
+import { ApiStatusError, readApiErrorMessage } from './errors'
 
 export type SlotStatus = 'available' | 'booked' | 'cancelled' | 'completed'
 
@@ -53,7 +53,7 @@ export type AvailabilityResponse = {
 export async function listAvailability(courseCode: string): Promise<AvailabilityResponse> {
   const res = await authorizedFetch(`/api/v1/courses/${encodeURIComponent(courseCode)}/availability`)
   const raw = await res.json() as { windows?: AvailabilityWindow[]; slots?: AppointmentSlot[] }
-  if (!res.ok) throw new Error(readApiErrorMessage(raw))
+  if (!res.ok) throw new ApiStatusError(res.status, readApiErrorMessage(raw))
   return {
     windows: raw.windows ?? [],
     slots: raw.slots ?? [],

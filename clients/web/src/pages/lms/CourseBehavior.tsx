@@ -7,6 +7,7 @@ import {
   type BehaviorCategory,
 } from '../../lib/behavior-api'
 import { authorizedFetch } from '../../lib/api'
+import { fetchMyOrgId } from '../../lib/me-org'
 
 type RosterEntry = { userId: string; email: string; displayName?: string | null }
 
@@ -42,10 +43,8 @@ export default function CourseBehavior() {
   useEffect(() => {
     void (async () => {
       try {
-        const res = await authorizedFetch('/api/v1/me')
-        if (!res.ok) return
-        const me = (await res.json()) as { orgId?: string }
-        if (me.orgId) setOrgId(me.orgId)
+        const oid = await fetchMyOrgId()
+        if (oid) setOrgId(oid)
       } catch {
         // ignore
       }
