@@ -21,7 +21,7 @@
   "overrides": {
     "form-data": "^4.0.6",
     "tmp": "^0.2.6",
-    "tar": ">=7.5.18",
+    "tar": "^8.1.2",
     "yeoman-environment": "^6.0.1",
     "lodash": "^4.18.0",
     "got": "^11.8.5",
@@ -37,6 +37,8 @@
     "simple-git": "4.0.2",
     "undici": "^6.29.1",
     "browserslist": "^4.28.7",
-    "http-cache-semantics": "$http-cache-semantics"
+    "http-cache-semantics": "$http-cache-semantics",
+    "glob": "14.0.7",
+    "cross-spawn": "^7.1.2"
   }
 }
