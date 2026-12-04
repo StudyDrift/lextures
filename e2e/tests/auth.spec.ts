@@ -63,8 +63,8 @@ test.describe('Log in', () => {
 
     // The form should NOT navigate away.
     await expect(page).toHaveURL('/login')
-    // An error message is rendered via role="status".
-    const errorMsg = page.locator('[role="status"]')
+    // An error message is rendered via role="alert".
+    const errorMsg = page.locator('[role="alert"]')
     await expect(errorMsg).toBeVisible()
     await expect(errorMsg).not.toBeEmpty()
   })
