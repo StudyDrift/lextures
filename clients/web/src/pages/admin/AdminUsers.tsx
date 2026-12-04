@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { usePlatformFeatures } from '../../context/platform-features-context'
@@ -276,8 +276,8 @@ export default function AdminUsers() {
               </tr>
             ) : (
               data.items.map((user) => (
-                <>
-                <tr key={user.id} className="border-t border-border-subtle">
+                <Fragment key={user.id}>
+                <tr className="border-t border-border-subtle">
                   <td className="sticky left-0 bg-surface-raised px-4 py-2 dark:bg-surface-raised">
                     <Link
                       to={userDetailPath(user.id, orgId)}
@@ -332,7 +332,7 @@ export default function AdminUsers() {
                   </td>
                 </tr>
                 {expandedUserId === user.id ? (
-                  <tr key={`${user.id}-fields`} className="border-t border-border-subtle bg-surface-base dark:border-border-subtle dark:bg-surface-base">
+                  <tr className="border-t border-border-subtle bg-surface-base dark:border-border-subtle dark:bg-surface-base">
                     <td colSpan={6} className="px-4 py-4">
                       <Suspense fallback={<p className="text-sm text-fg-muted">Loading custom fields…</p>}>
                         <AdminUserCustomFieldsPanel
@@ -344,7 +344,7 @@ export default function AdminUsers() {
                     </td>
                   </tr>
                 ) : null}
-                </>
+                </Fragment>
               ))
             )}
           </tbody>

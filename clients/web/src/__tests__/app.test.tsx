@@ -41,7 +41,10 @@ describe('App routing', () => {
         </PermissionsProvider>
       </MemoryRouter>,
     )
-    expect(await screen.findByRole('heading', { name: /^dashboard$/i })).toBeInTheDocument()
+    // The dashboard is a lazy route chunk; its first import can exceed the 1s default under load.
+    expect(
+      await screen.findByRole('heading', { name: /^dashboard$/i }, { timeout: 5000 }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: /main/i })).toBeInTheDocument()
   })
 

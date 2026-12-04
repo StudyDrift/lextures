@@ -73,6 +73,8 @@ export async function fetchCatalogPaths(q = '', sort = ''): Promise<LearningPath
   if (sort.trim()) params.set('sort', sort.trim())
   const qs = params.toString()
   const res = await fetch(apiUrl(`/api/v1/catalog/paths${qs ? `?${qs}` : ''}`))
+  // M6 — 404 means learning paths are switched off; let the page say so instead of "no paths yet".
+  if (res.status === 404) throw new Error('Learning paths are not available.')
   if (!res.ok) return []
   const data = (await res.json()) as { paths?: LearningPathSummary[] }
   return data.paths ?? []

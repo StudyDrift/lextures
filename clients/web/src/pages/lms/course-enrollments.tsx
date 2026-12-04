@@ -17,6 +17,7 @@ import { EnrollmentRoleBadge } from './enrollment-role-badge'
 import { EnrollmentGroupsPanel } from './enrollment-groups-panel'
 import { EnrollmentsActionsMenu } from './enrollments-actions-menu'
 import { ConfirmDialog } from '../../components/confirm-dialog'
+import { Button, Dialog } from '../../components/ui'
 import { IconActionTooltip } from '../../components/ui/icon-action-tooltip'
 import { LmsPage } from './lms-page'
 import { usePermission, usePermissions } from '../../context/use-permissions'
@@ -1921,83 +1922,59 @@ export default function CourseEnrollments() {
         </div>
       )}
 
-      {stateChangeTarget && (
-        <div className={LMS_MODAL_OVERLAY_CLASS} role="presentation" onClick={() => setStateChangeTarget(null)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="enrollment-state-dialog-title"
-            className="w-full max-w-md rounded-2xl border border-border-default bg-surface-raised p-6 shadow-xl dark:border-border-default dark:bg-surface-raised"
-            onClick={(ev) => ev.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <h2 id="enrollment-state-dialog-title" className="text-lg font-semibold text-fg-default">
-                Change enrollment status
-              </h2>
-              <button
-                type="button"
-                className="rounded-lg p-1 text-fg-muted hover:bg-surface-sunken dark:hover:bg-surface-overlay"
-                aria-label="Close"
-                onClick={() => setStateChangeTarget(null)}
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            <p className="mt-2 text-sm text-fg-muted">
-              {stateChangeTarget.displayName?.trim() || 'Student'}
-            </p>
-            <label className="mt-4 block text-sm font-medium text-fg-muted" htmlFor="enrollment-state-select">
-              Status
-            </label>
-            <select
-              id="enrollment-state-select"
-              className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm dark:border-border-default dark:bg-surface-overlay"
-              value={stateChangeValue}
-              onChange={(ev) => setStateChangeValue(ev.target.value as EnrollmentState)}
+      <Dialog
+        open={stateChangeTarget !== null}
+        onClose={() => setStateChangeTarget(null)}
+        title={'Change enrollment status'}
+        description={stateChangeTarget?.displayName?.trim() || 'Student'}
+        closeLabel="Close"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setStateChangeTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={stateChangeStatus === 'loading'}
+              onClick={() => void submitStateChange()}
             >
-              <option value="active">Active</option>
-              <option value="waitlist">Waitlisted</option>
-              <option value="dropped">Dropped</option>
-              <option value="withdrawn">Withdrawn</option>
-              <option value="audit">Audit</option>
-              <option value="no_credit">No Credit</option>
-              <option value="incomplete">Incomplete</option>
-            </select>
-            <label className="mt-4 block text-sm font-medium text-fg-muted" htmlFor="enrollment-state-reason">
-              Reason (optional)
-            </label>
-            <textarea
-              id="enrollment-state-reason"
-              className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm dark:border-border-default dark:bg-surface-overlay"
-              rows={3}
-              value={stateChangeReason}
-              onChange={(ev) => setStateChangeReason(ev.target.value)}
-            />
-            {stateChangeMessage ? (
-              <p className="mt-3 text-sm text-rose-700" role="alert">
-                {stateChangeMessage}
-              </p>
-            ) : null}
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                className="rounded-lg border border-border-default px-4 py-2 text-sm font-medium text-fg-muted dark:border-border-default dark:text-fg-default"
-                onClick={() => setStateChangeTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="rounded-lg bg-accent-solid px-4 py-2 text-sm font-medium text-white hover:bg-accent disabled:opacity-50"
-                disabled={stateChangeStatus === 'loading'}
-                onClick={() => void submitStateChange()}
-              >
-                {stateChangeStatus === 'loading' ? 'Saving…' : 'Save status'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              {stateChangeStatus === 'loading' ? 'Saving…' : 'Save status'}
+            </Button>
+          </>
+        }
+      >
+        <label className="block text-sm font-medium text-fg-muted" htmlFor="enrollment-state-select">
+          Status
+        </label>
+        <select
+          id="enrollment-state-select"
+          className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm dark:border-border-default dark:bg-surface-overlay"
+          value={stateChangeValue}
+          onChange={(ev) => setStateChangeValue(ev.target.value as EnrollmentState)}
+        >
+          <option value="active">Active</option>
+          <option value="waitlist">Waitlisted</option>
+          <option value="dropped">Dropped</option>
+          <option value="withdrawn">Withdrawn</option>
+          <option value="audit">Audit</option>
+          <option value="no_credit">No Credit</option>
+          <option value="incomplete">Incomplete</option>
+        </select>
+        <label className="mt-4 block text-sm font-medium text-fg-muted" htmlFor="enrollment-state-reason">
+          Reason (optional)
+        </label>
+        <textarea
+          id="enrollment-state-reason"
+          className="mt-1 w-full rounded-lg border border-border-strong px-3 py-2 text-sm dark:border-border-default dark:bg-surface-overlay"
+          rows={3}
+          value={stateChangeReason}
+          onChange={(ev) => setStateChangeReason(ev.target.value)}
+        />
+        {stateChangeMessage ? (
+          <p className="mt-3 text-sm text-danger-fg" role="alert">
+            {stateChangeMessage}
+          </p>
+        ) : null}
+      </Dialog>
 
       <ConfirmDialog
         open={removeConfirmTarget !== null}

@@ -13,6 +13,13 @@
 # - web: Vite dev server (HMR) → http://localhost:5173
 # - server: Go API (./server) → http://localhost:8080
 # - postgres: from docker-compose.yml (required for DATABASE_URL)
+#
+# ClamAV (amd64-only, emulated on Apple Silicon, ~1 GB RAM) and coturn are opt-in via the `full`
+# profile (`make dev-full`). Without it the API uses CLAMAV_STUB=1 and screen sharing has no TURN.
+#
+# Go build parallelism defaults to one package / one core so cold compiles fit a 2 GB Docker VM.
+# With more Docker memory (6 GB+), set in the repo-root .env:  DEV_GOFLAGS=  and  DEV_GOMAXPROCS=0
+# then `make dev-build` once.
 
 services:
   # Go `server` from docker-compose.yml: use Air + bind mount for live recompile.
@@ -21,14 +28,21 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile.dev
+      args:
+        DEV_GOFLAGS: ${DEV_GOFLAGS--p=1 -gcflags=all=-l}
+        DEV_GOMAXPROCS: ${DEV_GOMAXPROCS-1}
     env_file:
       - ./server/.env
     environment:
       JWT_SECRET: dev-only-change-me-in-production
       RABBITMQ_URL: amqp://studydrift:studydrift@rabbitmq:5672/
       # Limit parallel package builds and compiler memory for internal/httpserver in ~2GB Docker VMs.
-      GOFLAGS: -p=1 -gcflags=all=-l
-      GOMAXPROCS: "1"
+      # Override with DEV_GOFLAGS / DEV_GOMAXPROCS (see header); empty / 0 means Go defaults.
+      GOFLAGS: ${DEV_GOFLAGS--p=1 -gcflags=all=-l}
+      GOMAXPROCS: ${DEV_GOMAXPROCS-1}
+      # In-process EICAR stub unless the `full` profile runs clamd (make dev-full sets CLAMAV_STUB=0).
+      CLAMAV_STUB: ${CLAMAV_STUB-1}
+      CLAMAV_ADDR: clamav:3310
     volumes:
       - ./server:/app
       - ./data/course-files:/var/course-files
@@ -55,6 +69,13 @@ services:
       # Vite dev `server.proxy` to API container (for any relative /api/* fallback).
       VITE_DEV_API_PROXY: http://server:8080
       CHOKIDAR_USEPOLLING: "true"
+
+  # Opt-in services: `make dev-full` (or `--profile full`).
+  clamav:
+    profiles: ["full"]
+
+  coturn:
+    profiles: ["full"]
 
 volumes:
   go_mod_cache:

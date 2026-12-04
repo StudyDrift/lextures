@@ -36,11 +36,21 @@ func TestEncodeSyncUpdateRoundTrip(t *testing.T) {
 }
 
 func TestEncodeEmptySyncSteps(t *testing.T) {
-	if !bytes.Equal(EncodeEmptySyncStep1(), []byte{0, 0, 0}) {
-		t.Fatal("sync step 1")
+	// Byte-for-byte what y-protocols/yjs produce for an empty doc:
+	// Y.encodeStateVector(new Y.Doc()) = [0], Y.encodeStateAsUpdate(new Y.Doc()) = [0, 0].
+	if !bytes.Equal(EncodeEmptySyncStep1(), []byte{0, 0, 1, 0}) {
+		t.Fatalf("sync step 1: %v", EncodeEmptySyncStep1())
 	}
-	if !bytes.Equal(EncodeEmptySyncStep2(), []byte{0, 1, 0}) {
-		t.Fatal("sync step 2")
+	if !bytes.Equal(EncodeEmptySyncStep2(), []byte{0, 1, 2, 0, 0}) {
+		t.Fatalf("sync step 2: %v", EncodeEmptySyncStep2())
+	}
+	// Payloads must be non-empty length-prefixed arrays; a zero-length payload makes the
+	// Yjs client throw "Unexpected end of array" (QA M9).
+	if got := ExtractUpdateFromMsg(EncodeEmptySyncStep1()); !bytes.Equal(got, []byte{0}) {
+		t.Fatalf("step 1 payload: %v", got)
+	}
+	if got := ExtractUpdateFromMsg(EncodeEmptySyncStep2()); !bytes.Equal(got, []byte{0, 0}) {
+		t.Fatalf("step 2 payload: %v", got)
 	}
 }
 

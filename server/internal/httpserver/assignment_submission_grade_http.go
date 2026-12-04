@@ -3,8 +3,11 @@ package httpserver
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -20,6 +23,35 @@ import (
 )
 
 const maxInstructorCommentLen = 8000
+
+// maxPointsWhenUncapped bounds a manually entered score on an assignment that has
+// no points-possible value. The course has no extra-credit concept, so a score above
+// this is treated as a typo rather than a real grade.
+const maxPointsWhenUncapped = 10000.0
+
+// validateEnteredPoints checks a score typed by the grader (not a rubric total).
+// It returns a user-facing message, or "" when the score is acceptable.
+// With points possible set, the score may not exceed it (matching the grader UI);
+// otherwise it may not exceed maxPointsWhenUncapped.
+func validateEnteredPoints(points float64, pointsWorth *int) string {
+	if math.IsNaN(points) || math.IsInf(points, 0) {
+		return "Invalid points value."
+	}
+	if points < 0 {
+		return "Score cannot be negative."
+	}
+	if pointsWorth != nil && *pointsWorth > 0 {
+		if points > float64(*pointsWorth) {
+			return fmt.Sprintf("Score cannot exceed %d points.", *pointsWorth)
+		}
+		return ""
+	}
+	if points > maxPointsWhenUncapped {
+		return "Score cannot exceed " + strconv.FormatFloat(maxPointsWhenUncapped, 'f', -1, 64) +
+			" points. Set points possible on the assignment to grade on a different scale."
+	}
+	return ""
+}
 
 type submissionGradeWriteBody struct {
 	PointsEarned      *float64           `json:"pointsEarned"`
@@ -149,6 +181,10 @@ func (d Deps) writeSubmissionGrade(
 		rubricJSON, _ = json.Marshal(b.RubricScores)
 	} else if b.PointsEarned != nil {
 		points = *b.PointsEarned
+		if msg := validateEnteredPoints(points, assignRow.PointsWorth); msg != "" {
+			apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput, msg)
+			return false
+		}
 		hasPoints = true
 	} else if existingCell != nil && b.InstructorComment != nil && strings.TrimSpace(*b.InstructorComment) != "" {
 		if len(existingCell.RubricScoresJSON) > 0 {
@@ -196,10 +232,13 @@ func (d Deps) writeSubmissionGrade(
 		// Grades and feedback-only updates both surface in the learner's bell (managed learners have no email).
 		d.notifyGradePosted(r.Context(), cid, itemID, studentUserID)
 	}
+	// Manual posting keeps an earlier posted_at (see UpsertCellWithFlags), so a
+	// previously released grade stays posted after an edit.
+	posted := posting == "automatic" || (existingCell != nil && existingCell.PostedAt != nil)
 	out := map[string]any{
 		"studentUserId": studentUserID.String(),
 		"pointsEarned":  points,
-		"posted":        posting == "automatic",
+		"posted":        posted,
 		"gradedByAi":    gradedByAI,
 	}
 	if len(existingComments) > 0 {

@@ -1,3 +1,3 @@
-// Package misconception is a placeholder for a port of server/src/services/misconception/.
-// Types and query helpers are added as handlers are implemented.
+// Package misconception holds misconception-detection domain helpers (plan 1.10),
+// including the built-in seed library.
 package misconception

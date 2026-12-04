@@ -14,6 +14,7 @@ import {
   type BoardTemplateScope,
 } from '../../lib/boards-api'
 import { toastMutationError } from '../../lib/lms-toast'
+import { Button, Dialog } from '../ui'
 
 type Tab = 'blank' | 'templates' | 'duplicate'
 
@@ -26,7 +27,7 @@ type Props = {
 
 export function CreateBoardDialog({ open, onClose, courseCode, onCreated }: Props) {
   const { t, i18n } = useTranslation('common')
-  const titleId = useId()
+  const formId = useId()
   const [tab, setTab] = useState<Tab>('blank')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -142,8 +143,6 @@ export function CreateBoardDialog({ open, onClose, courseCode, onCreated }: Prop
     return () => window.clearInterval(timer)
   }, [copyJob, courseCode, onCreated])
 
-  if (!open) return null
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setSubmitting(true)
@@ -195,283 +194,266 @@ export function CreateBoardDialog({ open, onClose, courseCode, onCreated }: Prop
         : !!sourceBoardId
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-      role="presentation"
-      onClick={onClose}
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={t('boards.create.dialogTitle')}
+      description={t('boards.create.dialogSubtitle')}
+      closeLabel={t('dialogs.close')}
+      size="xl"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {t('dialogs.cancel')}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            disabled={submitting || !canSubmit || (!!copyJob && copyJob.status !== 'failed')}
+          >
+            {submitting ? t('common.loading') : t('boards.create.submit')}
+          </Button>
+        </>
+      }
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="flex max-h-[100dvh] w-full max-w-2xl flex-col rounded-none bg-surface-raised shadow-xl dark:bg-surface-raised sm:max-h-[90vh] sm:rounded-lg"
-        onClick={(e) => e.stopPropagation()}
+        className="flex gap-1 border-b border-border-default"
+        role="tablist"
+        aria-label={t('boards.create.tabsAria')}
       >
-        <div className="border-b border-border-default px-4 py-3 dark:border-border-default">
-          <h2 id={titleId} className="text-lg font-semibold text-fg-default">
-            {t('boards.create.dialogTitle')}
-          </h2>
-          <p className="mt-1 text-sm text-fg-muted">
-            {t('boards.create.dialogSubtitle')}
-          </p>
-        </div>
-
-        <div
-          className="flex gap-1 border-b border-border-default px-2 dark:border-border-default"
-          role="tablist"
-          aria-label={t('boards.create.tabsAria')}
-        >
-          {(
-            [
-              ['blank', 'boards.create.tabBlank'],
-              ['templates', 'boards.create.tabTemplates'],
-              ['duplicate', 'boards.create.tabDuplicate'],
-            ] as const
-          ).map(([id, labelKey]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              id={`create-board-tab-${id}`}
-              aria-controls={`create-board-panel-${id}`}
-              onClick={() => setTab(id)}
-              className={`px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${ tab === id ? 'border-b-2 border-indigo-600 text-accent-fg' : 'text-fg-muted hover:text-fg-default dark:text-fg-muted dark:hover:text-fg-default' }`}
-            >
-              {t(labelKey)}
-            </button>
-          ))}
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            void handleSubmit(e)
-          }}
-          className="flex min-h-0 flex-1 flex-col"
-        >
-          <div
-            id={`create-board-panel-${tab}`}
-            role="tabpanel"
-            aria-labelledby={`create-board-tab-${tab}`}
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3"
+        {(
+          [
+            ['blank', 'boards.create.tabBlank'],
+            ['templates', 'boards.create.tabTemplates'],
+            ['duplicate', 'boards.create.tabDuplicate'],
+          ] as const
+        ).map(([id, labelKey]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            id={`create-board-tab-${id}`}
+            aria-controls={`create-board-panel-${id}`}
+            onClick={() => setTab(id)}
+            className={`px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${ tab === id ? 'border-b-2 border-accent-solid text-accent-fg' : 'text-fg-muted hover:text-fg-default dark:text-fg-muted dark:hover:text-fg-default' }`}
           >
-            {tab === 'templates' ? (
-              <>
-                <div className="flex flex-wrap gap-2" role="group" aria-label={t('boards.template.filterAria')}>
-                  {(
-                    [
-                      ['', 'boards.template.filterAll'],
-                      ['builtin', 'boards.template.filterBuiltin'],
-                      ['course', 'boards.template.filterCourse'],
-                      ['org', 'boards.template.filterOrg'],
-                    ] as const
-                  ).map(([value, labelKey]) => (
-                    <button
-                      key={value || 'all'}
-                      type="button"
-                      onClick={() => setScopeFilter(value)}
-                      className={`rounded-md px-2.5 py-1 text-xs font-medium ${ scopeFilter === value ? 'bg-accent-solid text-white' : 'bg-surface-sunken text-fg-muted dark:bg-surface-overlay dark:text-fg-default' }`}
-                    >
-                      {t(labelKey)}
-                    </button>
-                  ))}
-                </div>
-                <label className="block text-sm">
-                  <span className="sr-only">{t('boards.template.search')}</span>
-                  <input
-                    type="search"
-                    value={templateQuery}
-                    onChange={(e) => setTemplateQuery(e.target.value)}
-                    placeholder={t('boards.template.search')}
-                    className="w-full rounded-md border border-border-strong px-3 py-2 text-sm dark:border-border-default dark:bg-surface-overlay"
-                  />
-                </label>
-                {templatesLoading ? (
-                  <p className="text-sm text-fg-muted">{t('common.loading')}</p>
-                ) : templates.length === 0 ? (
-                  <p className="text-sm text-fg-muted">{t('boards.template.empty')}</p>
-                ) : (
-                  <ul className="grid gap-2 sm:grid-cols-2" role="listbox" aria-label={t('boards.template.galleryAria')}>
-                    {templates.map((tmpl) => {
-                      const selected = selectedTemplateId === tmpl.id
-                      return (
-                        <li key={tmpl.id}>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={selected}
-                            onClick={() => {
-                              setSelectedTemplateId(tmpl.id)
-                              if (!title.trim()) setTitle(tmpl.title)
-                            }}
-                            className={`w-full rounded-md border p-3 text-start transition-[background-color,color,border-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${ selected ? 'border-indigo-500 bg-indigo-50 dark:border-indigo-400 dark:bg-indigo-950/40' : 'border-border-default hover:border-indigo-300 dark:border-border-default' }`}
-                          >
-                            <span className="block font-medium text-fg-default">
-                              {tmpl.title}
-                            </span>
-                            <span className="mt-1 block text-xs text-fg-muted">
-                              {tmpl.description}
-                            </span>
-                            {tmpl.tags.length > 0 ? (
-                              <span className="mt-2 flex flex-wrap gap-1">
-                                {tmpl.tags.slice(0, 4).map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="rounded bg-surface-sunken px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-fg-muted dark:bg-surface-overlay dark:text-fg-muted"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                              </span>
-                            ) : null}
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </>
-            ) : null}
-
-            {tab === 'duplicate' ? (
-              <>
-                {boardsLoading ? (
-                  <p className="text-sm text-fg-muted">{t('common.loading')}</p>
-                ) : boards.length === 0 ? (
-                  <p className="text-sm text-fg-muted">
-                    {t('boards.create.duplicateEmpty')}
-                  </p>
-                ) : (
-                  <label className="block text-sm">
-                    <span className="font-medium text-fg-default">
-                      {t('boards.create.sourceBoard')}
-                    </span>
-                    <select
-                      value={sourceBoardId}
-                      onChange={(e) => setSourceBoardId(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-border-strong px-3 py-2 text-sm dark:border-border-default dark:bg-surface-overlay"
-                      required
-                    >
-                      <option value="">{t('boards.create.sourceBoardPlaceholder')}</option>
-                      {boards.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <fieldset className="space-y-2">
-                  <legend className="text-sm font-medium text-fg-default">
-                    {t('boards.create.copyMode')}
-                  </legend>
-                  <label className="flex items-start gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="copy-mode"
-                      checked={copyMode === 'structure'}
-                      onChange={() => setCopyMode('structure')}
-                      className="mt-1"
-                    />
-                    <span>
-                      <span className="font-medium">{t('boards.create.modeStructure')}</span>
-                      <span className="block text-xs text-fg-muted">
-                        {t('boards.create.modeStructureHint')}
-                      </span>
-                    </span>
-                  </label>
-                  <label className="flex items-start gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="copy-mode"
-                      checked={copyMode === 'full'}
-                      onChange={() => setCopyMode('full')}
-                      className="mt-1"
-                    />
-                    <span>
-                      <span className="font-medium">{t('boards.create.modeFull')}</span>
-                      <span className="block text-xs text-fg-muted">
-                        {t('boards.create.modeFullHint')}
-                      </span>
-                    </span>
-                  </label>
-                </fieldset>
-                {copyJob ? (
-                  <div className="rounded-md border border-border-default p-3 dark:border-border-default" role="status">
-                    <p className="text-sm font-medium text-fg-default">
-                      {copyJob.status === 'failed'
-                        ? t('boards.create.copyFailed')
-                        : t('boards.create.copyProgress', { progress: copyJob.progress })}
-                    </p>
-                    <div className="mt-2 h-2 overflow-hidden rounded bg-surface-sunken">
-                      <div
-                        className="h-full bg-accent-solid motion-safe:transition-all"
-                        style={{ width: `${Math.min(100, Math.max(0, copyJob.progress))}%` }}
-                      />
-                    </div>
-                    {copyJob.status === 'failed' && copyJob.error ? (
-                      <p className="mt-2 text-xs text-danger-fg">{copyJob.error}</p>
-                    ) : null}
-                  </div>
-                ) : null}
-              </>
-            ) : null}
-
-            <div>
-              <label
-                className="block text-sm font-medium text-fg-muted"
-                htmlFor="create-board-title"
-              >
-                {t('boards.create.titleLabel')}
-                {tab !== 'blank' ? (
-                  <span className="font-normal text-fg-muted"> ({t('boards.create.titleOptional')})</span>
-                ) : null}
-              </label>
-              <input
-                id="create-board-title"
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={200}
-                required={tab === 'blank'}
-                className="mt-1 w-full rounded-md border border-border-strong px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-sm font-medium text-fg-muted"
-                htmlFor="create-board-description"
-              >
-                {t('boards.create.descriptionLabel')}
-              </label>
-              <textarea
-                id="create-board-description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={2}
-                className="mt-1 w-full rounded-md border border-border-strong px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2 border-t border-border-default px-4 py-3 dark:border-border-default">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-sunken dark:text-fg-default dark:hover:bg-surface-overlay"
-            >
-              {t('dialogs.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={submitting || !canSubmit || (!!copyJob && copyJob.status !== 'failed')}
-              className="rounded-md bg-accent-solid px-3 py-2 text-sm font-medium text-white hover:bg-accent disabled:opacity-50"
-            >
-              {submitting ? t('common.loading') : t('boards.create.submit')}
-            </button>
-          </div>
-        </form>
+            {t(labelKey)}
+          </button>
+        ))}
       </div>
-    </div>
+
+      <form
+        id={formId}
+        onSubmit={(e) => {
+          void handleSubmit(e)
+        }}
+      >
+        <div
+          id={`create-board-panel-${tab}`}
+          role="tabpanel"
+          aria-labelledby={`create-board-tab-${tab}`}
+          className="space-y-3 pt-3"
+        >
+          {tab === 'templates' ? (
+            <>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t('boards.template.filterAria')}>
+                {(
+                  [
+                    ['', 'boards.template.filterAll'],
+                    ['builtin', 'boards.template.filterBuiltin'],
+                    ['course', 'boards.template.filterCourse'],
+                    ['org', 'boards.template.filterOrg'],
+                  ] as const
+                ).map(([value, labelKey]) => (
+                  <button
+                    key={value || 'all'}
+                    type="button"
+                    onClick={() => setScopeFilter(value)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium ${ scopeFilter === value ? 'bg-accent-solid text-white' : 'bg-surface-sunken text-fg-muted dark:bg-surface-overlay dark:text-fg-default' }`}
+                  >
+                    {t(labelKey)}
+                  </button>
+                ))}
+              </div>
+              <label className="block text-sm">
+                <span className="sr-only">{t('boards.template.search')}</span>
+                <input
+                  type="search"
+                  value={templateQuery}
+                  onChange={(e) => setTemplateQuery(e.target.value)}
+                  placeholder={t('boards.template.search')}
+                  className="w-full rounded-md border border-border-strong px-3 py-2 text-sm dark:border-border-default dark:bg-surface-overlay"
+                />
+              </label>
+              {templatesLoading ? (
+                <p className="text-sm text-fg-muted">{t('common.loading')}</p>
+              ) : templates.length === 0 ? (
+                <p className="text-sm text-fg-muted">{t('boards.template.empty')}</p>
+              ) : (
+                <ul className="grid gap-2 sm:grid-cols-2" role="listbox" aria-label={t('boards.template.galleryAria')}>
+                  {templates.map((tmpl) => {
+                    const selected = selectedTemplateId === tmpl.id
+                    return (
+                      <li key={tmpl.id}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            setSelectedTemplateId(tmpl.id)
+                            if (!title.trim()) setTitle(tmpl.title)
+                          }}
+                          className={`w-full rounded-md border p-3 text-start transition-[background-color,color,border-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${ selected ? 'border-accent-solid bg-accent-surface' : 'border-border-default hover:border-accent-border dark:border-border-default' }`}
+                        >
+                          <span className="block font-medium text-fg-default">
+                            {tmpl.title}
+                          </span>
+                          <span className="mt-1 block text-xs text-fg-muted">
+                            {tmpl.description}
+                          </span>
+                          {tmpl.tags.length > 0 ? (
+                            <span className="mt-2 flex flex-wrap gap-1">
+                              {tmpl.tags.slice(0, 4).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="rounded bg-surface-sunken px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-fg-muted dark:bg-surface-overlay dark:text-fg-muted"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </span>
+                          ) : null}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </>
+          ) : null}
+
+          {tab === 'duplicate' ? (
+            <>
+              {boardsLoading ? (
+                <p className="text-sm text-fg-muted">{t('common.loading')}</p>
+              ) : boards.length === 0 ? (
+                <p className="text-sm text-fg-muted">
+                  {t('boards.create.duplicateEmpty')}
+                </p>
+              ) : (
+                <label className="block text-sm">
+                  <span className="font-medium text-fg-default">
+                    {t('boards.create.sourceBoard')}
+                  </span>
+                  <select
+                    value={sourceBoardId}
+                    onChange={(e) => setSourceBoardId(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-border-strong px-3 py-2 text-sm dark:border-border-default dark:bg-surface-overlay"
+                    required
+                  >
+                    <option value="">{t('boards.create.sourceBoardPlaceholder')}</option>
+                    {boards.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium text-fg-default">
+                  {t('boards.create.copyMode')}
+                </legend>
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="copy-mode"
+                    checked={copyMode === 'structure'}
+                    onChange={() => setCopyMode('structure')}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="font-medium">{t('boards.create.modeStructure')}</span>
+                    <span className="block text-xs text-fg-muted">
+                      {t('boards.create.modeStructureHint')}
+                    </span>
+                  </span>
+                </label>
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="copy-mode"
+                    checked={copyMode === 'full'}
+                    onChange={() => setCopyMode('full')}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="font-medium">{t('boards.create.modeFull')}</span>
+                    <span className="block text-xs text-fg-muted">
+                      {t('boards.create.modeFullHint')}
+                    </span>
+                  </span>
+                </label>
+              </fieldset>
+              {copyJob ? (
+                <div className="rounded-md border border-border-default p-3 dark:border-border-default" role="status">
+                  <p className="text-sm font-medium text-fg-default">
+                    {copyJob.status === 'failed'
+                      ? t('boards.create.copyFailed')
+                      : t('boards.create.copyProgress', { progress: copyJob.progress })}
+                  </p>
+                  <div className="mt-2 h-2 overflow-hidden rounded bg-surface-sunken">
+                    <div
+                      className="h-full bg-accent-solid motion-safe:transition-[width]"
+                      style={{ width: `${Math.min(100, Math.max(0, copyJob.progress))}%` }}
+                    />
+                  </div>
+                  {copyJob.status === 'failed' && copyJob.error ? (
+                    <p className="mt-2 text-xs text-danger-fg">{copyJob.error}</p>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          ) : null}
+
+          <div>
+            <label
+              className="block text-sm font-medium text-fg-muted"
+              htmlFor="create-board-title"
+            >
+              {t('boards.create.titleLabel')}
+              {tab !== 'blank' ? (
+                <span className="font-normal text-fg-muted"> ({t('boards.create.titleOptional')})</span>
+              ) : null}
+            </label>
+            <input
+              id="create-board-title"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={200}
+              required={tab === 'blank'}
+              className="mt-1 w-full rounded-md border border-border-strong px-3 py-2 text-sm shadow-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+            />
+          </div>
+          <div>
+            <label
+              className="block text-sm font-medium text-fg-muted"
+              htmlFor="create-board-description"
+            >
+              {t('boards.create.descriptionLabel')}
+            </label>
+            <textarea
+              id="create-board-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              className="mt-1 w-full rounded-md border border-border-strong px-3 py-2 text-sm shadow-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+            />
+          </div>
+        </div>
+      </form>
+    </Dialog>
   )
 }

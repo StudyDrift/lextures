@@ -490,7 +490,16 @@ func (d Deps) handleListBotLinks() http.HandlerFunc {
 				"linkedAt":       l.CreatedAt,
 			})
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"links": out})
+		// available tells the SPA which platforms can actually be linked (flag on and OAuth
+		// client configured) so it can hide "Link" instead of surfacing raw errors (QA M6).
+		cfg := d.effectiveConfig()
+		writeJSON(w, http.StatusOK, map[string]any{
+			"links": out,
+			"available": map[string]bool{
+				"slack":   cfg.FFWebhooks && cfg.FFBotSlack && svc.SlackClientID != "",
+				"discord": cfg.FFWebhooks && cfg.FFBotDiscord && svc.DiscordClientID != "",
+			},
+		})
 	}
 }
 
@@ -514,7 +523,11 @@ func (d Deps) handleStartBotLink() http.HandlerFunc {
 		}
 		authURL, err := svc.LinkUserOAuth(platform, userID)
 		if err != nil {
-			apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput, err.Error())
+			if errors.Is(err, bots.ErrNotConfigured) {
+				apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput, "Account linking for this app is not set up on this server.")
+				return
+			}
+			apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput, "Could not start account linking.")
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"authorizeUrl": authURL})

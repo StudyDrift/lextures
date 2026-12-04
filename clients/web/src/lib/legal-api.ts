@@ -29,3 +29,13 @@ export async function acknowledgeLegalDocument(
     throw new Error(`Failed to acknowledge legal document (${res.status})`)
   }
 }
+
+/** One entry per document (privacy first), so a document is never acknowledged twice. */
+export function normalizePendingLegalDocuments(docs: PendingLegalDocument[]): PendingLegalDocument[] {
+  const byDoc = new Map<string, PendingLegalDocument>()
+  for (const doc of docs) {
+    if (!byDoc.has(doc.document)) byDoc.set(doc.document, doc)
+  }
+  const order = (d: PendingLegalDocument) => (d.document === 'privacy_policy' ? 0 : 1)
+  return [...byDoc.values()].sort((a, b) => order(a) - order(b))
+}

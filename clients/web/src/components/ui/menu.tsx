@@ -23,6 +23,11 @@ export type MenuItem = {
   danger?: boolean
   /** Typeahead text; defaults to string label. */
   textValue?: string
+  /**
+   * When defined, the item renders as `menuitemradio` with `aria-checked`
+   * (single-choice menus such as view/layout pickers).
+   */
+  checked?: boolean
 }
 
 export type MenuProps = {
@@ -212,7 +217,8 @@ export function Menu({
         <button
           key={item.id}
           type="button"
-          role="menuitem"
+          role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+          aria-checked={item.checked === undefined ? undefined : item.checked}
           data-menu-index={i}
           tabIndex={i === activeIndex ? 0 : -1}
           disabled={item.disabled}

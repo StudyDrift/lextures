@@ -9,6 +9,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"go.opentelemetry.io/otel/trace"
+
+	"github.com/lextures/lextures/server/internal/apierr"
 )
 
 // TraceIDHeader is added to every response so users can quote it when reporting
@@ -28,7 +30,7 @@ func (m *Metrics) MetricsMiddleware(next http.Handler) http.Handler {
 		defer func() {
 			m.DecInFlight()
 			route := routeLabel(r)
-			m.ObserveHTTP(r.Method, route, statusClass(ww.Status()), time.Since(start).Seconds())
+			m.ObserveHTTP(r.Method, route, statusClass(apierr.EffectiveStatus(r, ww.Status())), time.Since(start).Seconds())
 		}()
 		next.ServeHTTP(ww, r)
 	})

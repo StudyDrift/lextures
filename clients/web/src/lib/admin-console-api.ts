@@ -390,8 +390,8 @@ export async function patchOrgLicense(
 }
 
 export function seatUtilizationColor(percent: number): string {
-  if (percent >= 95) return 'bg-red-500'
-  if (percent >= 80) return 'bg-amber-500'
-  return 'bg-emerald-500'
+  if (percent >= 95) return 'bg-danger-fg'
+  if (percent >= 80) return 'bg-warning-fg'
+  return 'bg-success-fg'
 }
 

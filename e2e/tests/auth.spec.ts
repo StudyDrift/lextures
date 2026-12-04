@@ -63,10 +63,10 @@ test.describe('Log in', () => {
 
     // The form should NOT navigate away.
     await expect(page).toHaveURL('/login')
-    // An error message is rendered via role="status".
-    const errorMsg = page.locator('[role="status"]')
+    // An error message is rendered via role="alert". The app shell also mounts an empty
+    // assertive announcer with role="alert", so match the login error by its text.
+    const errorMsg = page.getByRole('alert').filter({ hasText: /invalid email or password/i })
     await expect(errorMsg).toBeVisible()
-    await expect(errorMsg).not.toBeEmpty()
   })
 })
 

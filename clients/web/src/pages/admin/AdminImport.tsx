@@ -101,7 +101,7 @@ export default function AdminImport() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
       <header>
-        <h1 className="text-xl font-semibold text-fg-default dark:text-slate-100">Import users</h1>
+        <h1 className="text-xl font-semibold text-fg-default">Import users</h1>
         <p className="mt-1 text-sm text-fg-muted dark:text-fg-subtle">
           Upload a CSV to create, update, or deactivate users in your organization.
         </p>
@@ -114,7 +114,7 @@ export default function AdminImport() {
       <section className="rounded-lg border border-border-default bg-surface-raised p-4 dark:border-border-subtle dark:bg-surface-raised">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-fg-muted dark:text-slate-300">Import profile</span>
+            <span className="mb-1 block font-medium text-fg-muted">Import profile</span>
             <select
               className="w-full rounded-md border border-border-strong bg-surface-raised px-3 py-2 text-sm dark:border-border-default dark:bg-surface-base"
               value={profile}
@@ -125,7 +125,7 @@ export default function AdminImport() {
             </select>
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-fg-muted dark:text-slate-300">Merge strategy</span>
+            <span className="mb-1 block font-medium text-fg-muted">Merge strategy</span>
             <select
               className="w-full rounded-md border border-border-strong bg-surface-raised px-3 py-2 text-sm dark:border-border-default dark:bg-surface-base"
               value={mergeStrategy}
@@ -139,7 +139,7 @@ export default function AdminImport() {
         </div>
 
         <div className="mt-4">
-          <label htmlFor={fileInputId} className="mb-1 block text-sm font-medium text-fg-muted dark:text-slate-300">
+          <label htmlFor={fileInputId} className="mb-1 block text-sm font-medium text-fg-muted">
             CSV file
           </label>
           <input
@@ -152,7 +152,7 @@ export default function AdminImport() {
           />
           <p className="mt-2 text-xs text-fg-muted">
             No imports yet?{' '}
-            <button type="button" className="text-blue-600 underline" onClick={downloadTemplate}>
+            <button type="button" className="text-accent-fg underline" onClick={downloadTemplate}>
               Download CSV template
             </button>
           </p>
@@ -168,7 +168,7 @@ export default function AdminImport() {
           <button
             type="button"
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-md bg-surface-sunken px-3 py-2 text-sm font-medium text-fg-default hover:bg-slate-200 disabled:opacity-50 dark:bg-surface-overlay dark:text-slate-100"
+            className="inline-flex items-center gap-2 rounded-md bg-surface-sunken px-3 py-2 text-sm font-medium text-fg-default hover:bg-border-default disabled:opacity-50 dark:bg-surface-overlay"
             onClick={() => void runImport(true)}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="h-4 w-4" aria-hidden />}
@@ -177,7 +177,7 @@ export default function AdminImport() {
           <button
             type="button"
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-accent-solid px-3 py-2 text-sm font-medium text-fg-on-accent hover:bg-accent disabled:opacity-50"
             onClick={() => void runImport(false)}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="h-4 w-4" aria-hidden />}
@@ -188,15 +188,15 @@ export default function AdminImport() {
 
       {job ? (
         <section className="rounded-lg border border-border-default bg-surface-raised p-4 dark:border-border-subtle dark:bg-surface-raised">
-          <h2 className="text-sm font-semibold text-fg-default dark:text-slate-100">Job status</h2>
+          <h2 className="text-sm font-semibold text-fg-default">Job status</h2>
           <p className="mt-1 text-sm capitalize text-fg-muted dark:text-fg-subtle">
             {job.status}
             {job.totalRows != null ? ` — ${job.processedRows} / ${job.totalRows} rows` : ''}
           </p>
           {job.status !== 'complete' && job.status !== 'failed' ? (
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-surface-overlay">
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-border-default dark:bg-surface-overlay">
               <div
-                className="h-full bg-blue-600 transition-all"
+                className="h-full bg-accent-solid motion-safe:transition-[width]"
                 style={{
                   width: `${job.totalRows ? Math.min(100, Math.round((job.processedRows / job.totalRows) * 100)) : 0}%`,
                 }}
@@ -231,7 +231,7 @@ export default function AdminImport() {
           {job.hasResult && job.status === 'complete' && !job.dryRun ? (
             <a
               href={importResultUrl(job.jobId, orgId)}
-              className="mt-3 inline-flex items-center gap-1 text-sm text-blue-600 underline"
+              className="mt-3 inline-flex items-center gap-1 text-sm text-accent-fg underline"
             >
               <Download className="h-4 w-4" aria-hidden />
               Download result CSV

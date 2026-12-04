@@ -3320,6 +3320,10 @@ export async function fetchCourseStandardsCoverage(
     `/api/v1/courses/${encodeURIComponent(courseCode)}/standards-coverage?${qs.toString()}`,
   )
   const raw = await parseJson(res)
+  // M6 — the coverage endpoint is absent when the feature is unavailable; avoid a raw 404.
+  if (res.status === 404) {
+    throw new Error('The standards coverage report isn\'t available on this server.')
+  }
   if (!res.ok) throw new Error(readApiErrorMessage(raw))
   return parseApiResponse('fetchCourseStandardsCoverage', courseStandardsCoverageResponseSchema, raw)
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useParams } from 'react-router-dom'
 import { useViewerEnrollmentRoles } from '../../lib/use-viewer-enrollment-roles'
@@ -15,8 +15,11 @@ import {
   listAvailability,
 } from '../../lib/office-hours-api'
 import { useConfirm } from '../../components/use-confirm'
+import { Button, Dialog } from '../../components/ui'
 import { toastMutationError } from '../../lib/lms-toast'
 import { LmsPage } from './lms-page'
+import { CourseAccessDeniedState } from './course-page-load-state'
+import { isAccessDeniedError } from '../../lib/errors'
 
 function slotStatusBadge(status: AppointmentSlot['status']) {
   switch (status) {
@@ -147,14 +150,11 @@ interface BookingModalProps {
 }
 
 function BookingModal({ slot, onClose, onBooked }: BookingModalProps) {
+  const formId = useId()
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
-
-  useEffect(() => {
-    noteRef.current?.focus()
-  }, [])
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -173,59 +173,45 @@ function BookingModal({ slot, onClose, onBooked }: BookingModalProps) {
   )
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Book office hours appointment"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+    <Dialog
+      open
+      onClose={onClose}
+      title={'Book Appointment'}
+      description={formatSlotTime(slot)}
+      initialFocusRef={noteRef}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={saving}>
+            {saving ? 'Booking…' : 'Confirm booking'}
+          </Button>
+        </>
+      }
     >
-      <div className="w-full max-w-md rounded-2xl bg-surface-raised p-6 shadow-xl dark:bg-surface-raised">
-        <h2 className="mb-1 text-lg font-semibold text-neutral-900 dark:text-fg-default">
-          Book Appointment
-        </h2>
-        <p className="mb-4 text-sm text-neutral-500 dark:text-fg-muted">
-          {formatSlotTime(slot)}
-        </p>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="booking-note"
-              className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted"
-            >
-              Note for instructor{' '}
-              <span className="font-normal text-fg-muted">(optional)</span>
-            </label>
-            <textarea
-              id="booking-note"
-              ref={noteRef}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              rows={3}
-              placeholder="e.g. I have a question about Assignment 2…"
-              className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-            />
-          </div>
-          {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 dark:text-fg-muted dark:hover:bg-surface-overlay"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60 dark:bg-emerald-500 dark:hover:bg-emerald-600"
-            >
-              {saving ? 'Booking…' : 'Confirm booking'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      <form id={formId} onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label
+            htmlFor="booking-note"
+            className="mb-1 block text-sm font-medium text-fg-default"
+          >
+            Note for instructor{' '}
+            <span className="font-normal text-fg-muted">(optional)</span>
+          </label>
+          <textarea
+            id="booking-note"
+            ref={noteRef}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            rows={3}
+            placeholder="e.g. I have a question about Assignment 2…"
+            className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+          />
+        </div>
+        {error && <p className="text-sm text-danger-fg">{error}</p>}
+      </form>
+    </Dialog>
   )
 }
 
@@ -236,6 +222,7 @@ interface CreateWindowModalProps {
 }
 
 function CreateWindowModal({ courseCode, onClose, onCreated }: CreateWindowModalProps) {
+  const formId = useId()
   const [mode, setMode] = useState<'recurring' | 'oneoff'>('recurring')
   const [dayOfWeek, setDayOfWeek] = useState(1)
   const [windowDate, setWindowDate] = useState('')
@@ -276,162 +263,151 @@ function CreateWindowModal({ courseCode, onClose, onCreated }: CreateWindowModal
   )
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Set up office hours availability"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+    <Dialog
+      open
+      onClose={onClose}
+      title={'Add Office Hours Window'}
+      size="lg"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={saving}>
+            {saving ? 'Saving…' : 'Add window'}
+          </Button>
+        </>
+      }
     >
-      <div className="w-full max-w-lg rounded-2xl bg-surface-raised p-6 shadow-xl dark:bg-surface-raised">
-        <h2 className="mb-4 text-lg font-semibold text-neutral-900 dark:text-fg-default">
-          Add Office Hours Window
-        </h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setMode('recurring')}
-              className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-[background-color,color,border-color] ${ mode === 'recurring' ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-neutral-300 text-neutral-600 hover:border-neutral-400 dark:border-border-default dark:text-fg-muted' }`}
-            >
-              Recurring (weekly)
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('oneoff')}
-              className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-[background-color,color,border-color] ${ mode === 'oneoff' ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-neutral-300 text-neutral-600 hover:border-neutral-400 dark:border-border-default dark:text-fg-muted' }`}
-            >
-              One-off date
-            </button>
-          </div>
+      <form id={formId} onSubmit={handleSubmit} className="space-y-4">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-pressed={mode === 'recurring'}
+            onClick={() => setMode('recurring')}
+            className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-[background-color,color,border-color] ${ mode === 'recurring' ? 'border-accent-solid bg-accent-surface text-accent-fg' : 'border-border-strong text-fg-muted hover:border-border-strong' }`}
+          >
+            Recurring (weekly)
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === 'oneoff'}
+            onClick={() => setMode('oneoff')}
+            className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-[background-color,color,border-color] ${ mode === 'oneoff' ? 'border-accent-solid bg-accent-surface text-accent-fg' : 'border-border-strong text-fg-muted hover:border-border-strong' }`}
+          >
+            One-off date
+          </button>
+        </div>
 
-          {mode === 'recurring' ? (
-            <div>
-              <label className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted">
-                Day of week
-              </label>
-              <select
-                value={dayOfWeek}
-                onChange={(e) => setDayOfWeek(Number(e.target.value))}
-                className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-              >
-                {DAY_NAMES.map((name, i) => (
-                  <option key={name} value={i}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <div>
-              <label className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted">
-                Date
-              </label>
-              <input
-                type="date"
-                value={windowDate}
-                onChange={(e) => setWindowDate(e.target.value)}
-                required
-                className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-              />
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted">
-                Start time
-              </label>
-              <input
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                required
-                className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted">
-                End time
-              </label>
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                required
-                className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
-              />
-            </div>
-          </div>
-
+        {mode === 'recurring' ? (
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted">
-              Slot duration (minutes)
+            <label className="mb-1 block text-sm font-medium text-fg-default">
+              Day of week
             </label>
             <select
-              value={slotDuration}
-              onChange={(e) => setSlotDuration(Number(e.target.value))}
-              className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+              value={dayOfWeek}
+              onChange={(e) => setDayOfWeek(Number(e.target.value))}
+              className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
             >
-              <option value={10}>10 minutes</option>
-              <option value={15}>15 minutes</option>
-              <option value={20}>20 minutes</option>
-              <option value={30}>30 minutes</option>
-              <option value={45}>45 minutes</option>
-              <option value={60}>60 minutes</option>
+              {DAY_NAMES.map((name, i) => (
+                <option key={name} value={i}>
+                  {name}
+                </option>
+              ))}
             </select>
           </div>
-
+        ) : (
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700 dark:text-fg-muted">
-              Location / URL{' '}
-              <span className="font-normal text-fg-muted">(optional)</span>
+            <label className="mb-1 block text-sm font-medium text-fg-default">
+              Date
             </label>
             <input
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="e.g. Room 204 or https://meet.example.com/…"
-              className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+              type="date"
+              value={windowDate}
+              onChange={(e) => setWindowDate(e.target.value)}
+              required
+              className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
             />
           </div>
+        )}
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={isVirtual}
-              onClick={() => setIsVirtual((v) => !v)}
-              className={`relative inline-flex h-6 w-10 shrink-0 rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${ isVirtual ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-600' }`}
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-surface-raised shadow ring-0 transition-transform ${ isVirtual ? 'translate-x-4' : 'translate-x-0' }`}
-              />
-            </button>
-            <span className="text-sm text-neutral-700 dark:text-fg-muted">Virtual office hours</span>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-fg-default">
+              Start time
+            </label>
+            <input
+              type="time"
+              value={startTime}
+              onChange={(e) => setStartTime(e.target.value)}
+              required
+              className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+            />
           </div>
-
-          {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 dark:text-fg-muted dark:hover:bg-surface-overlay"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60 dark:bg-emerald-500 dark:hover:bg-emerald-600"
-            >
-              {saving ? 'Saving…' : 'Add window'}
-            </button>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-fg-default">
+              End time
+            </label>
+            <input
+              type="time"
+              value={endTime}
+              onChange={(e) => setEndTime(e.target.value)}
+              required
+              className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+            />
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-fg-default">
+            Slot duration (minutes)
+          </label>
+          <select
+            value={slotDuration}
+            onChange={(e) => setSlotDuration(Number(e.target.value))}
+            className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+          >
+            <option value={10}>10 minutes</option>
+            <option value={15}>15 minutes</option>
+            <option value={20}>20 minutes</option>
+            <option value={30}>30 minutes</option>
+            <option value={45}>45 minutes</option>
+            <option value={60}>60 minutes</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-fg-default">
+            Location / URL{' '}
+            <span className="font-normal text-fg-muted">(optional)</span>
+          </label>
+          <input
+            type="text"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="e.g. Room 204 or https://meet.example.com/…"
+            className="w-full rounded-lg border border-border-strong px-2 py-1.5 text-sm focus:border-accent-solid focus:outline-none focus:ring-1 focus:ring-focus-ring dark:border-border-default dark:bg-surface-overlay dark:text-fg-default"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isVirtual}
+            onClick={() => setIsVirtual((v) => !v)}
+            className={`relative inline-flex h-6 w-10 shrink-0 rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${ isVirtual ? 'bg-accent-solid' : 'bg-border-strong' }`}
+          >
+            <span
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-surface-raised shadow ring-0 transition-transform ${ isVirtual ? 'translate-x-4' : 'translate-x-0' }`}
+            />
+          </button>
+          <span className="text-sm text-fg-default">Virtual office hours</span>
+        </div>
+
+        {error && <p className="text-sm text-danger-fg">{error}</p>}
+      </form>
+    </Dialog>
   )
 }
 
@@ -453,17 +429,23 @@ export default function CourseOfficeHoursPage() {
   const [slots, setSlots] = useState<AppointmentSlot[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [accessDenied, setAccessDenied] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [bookingSlot, setBookingSlot] = useState<AppointmentSlot | null>(null)
 
   const load = useCallback(async () => {
     if (!courseCode) return
     setError(null)
+    setAccessDenied(false)
     try {
       const data = await listAvailability(courseCode)
       setWindows(data.windows)
       setSlots(data.slots)
     } catch (e) {
+      if (isAccessDeniedError(e)) {
+        setAccessDenied(true)
+        return
+      }
       setError(e instanceof Error ? e.message : 'Could not load office hours.')
     } finally {
       setLoading(false)
@@ -509,6 +491,7 @@ export default function CourseOfficeHoursPage() {
   }, [confirm, t])
 
   if (!courseCode) return <Navigate to="/courses" replace />
+  if (accessDenied) return <CourseAccessDeniedState pageTitle="Office Hours" courseCode={courseCode} />
 
   const availableSlots = slots.filter((s) => s.status === 'available')
   const bookedSlots = slots.filter((s) => s.status === 'booked')

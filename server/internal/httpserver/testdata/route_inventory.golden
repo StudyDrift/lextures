@@ -1022,6 +1022,9 @@ PATCH	/api/v1/courses/{course_code}/me/content-locale	anonymous
 GET	/api/v1/courses/{course_code}/meetings	session
 POST	/api/v1/courses/{course_code}/meetings	session
 GET	/api/v1/courses/{course_code}/misconception-report	session
+GET	/api/v1/courses/{course_code}/misconceptions	session
+POST	/api/v1/courses/{course_code}/misconceptions	session
+POST	/api/v1/courses/{course_code}/misconceptions/import-seed-library	session
 POST	/api/v1/courses/{course_code}/modules-ai/chat	session
 GET	/api/v1/courses/{course_code}/modules/progress	anonymous
 GET	/api/v1/courses/{course_code}/my-assessment-completion	session

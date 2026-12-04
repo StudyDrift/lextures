@@ -8,6 +8,7 @@ import {
   type InstallPreview,
 } from '../../lib/content-tool-marketplace-api'
 import { authorizedFetch } from '../../lib/api'
+import { orgIdFromMe } from '../../lib/me-org'
 
 export default function ToolMarketplaceDetailPage() {
   const { t } = useTranslation('contentTools')
@@ -27,8 +28,7 @@ export default function ToolMarketplaceDetailPage() {
       try {
         const meRes = await authorizedFetch('/api/v1/me')
         if (!meRes.ok) throw new Error('Failed to load profile')
-        const me = (await meRes.json()) as { orgId?: string; org?: { id?: string } }
-        const oid = me.org?.id || me.orgId || null
+        const oid = orgIdFromMe(await meRes.json())
         if (!oid) throw new Error('No organization')
         if (cancelled) return
         setOrgId(oid)

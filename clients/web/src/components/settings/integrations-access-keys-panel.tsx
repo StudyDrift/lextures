@@ -11,6 +11,7 @@ import { authorizedFetch } from '../../lib/api'
 import { readApiErrorMessage } from '../../lib/errors'
 import { formatDateTime } from '../../lib/format'
 import { toastMutationError, toastSaveOk } from '../../lib/lms-toast'
+import { usePlatformFeatures } from '../../context/platform-features-context'
 
 type ScopeDef = {
   id: string
@@ -53,6 +54,8 @@ function courseSummary(key: AccessKey): string {
 export function IntegrationsAccessKeysPanel() {
   const { t } = useTranslation('common')
   const { confirm, ConfirmDialogHost } = useConfirm()
+  const { ffApiTokens, loading: featuresLoading } = usePlatformFeatures()
+  const accessKeysEnabled = ffApiTokens === true
   const [loading, setLoading] = useState(true)
   const [createOpen, setCreateOpen] = useState(false)
   const [createdKey, setCreatedKey] = useState<CreateAccessKeyResult | null>(null)
@@ -82,8 +85,9 @@ export function IntegrationsAccessKeysPanel() {
   }, [])
 
   useEffect(() => {
+    if (!accessKeysEnabled) return
     void load()
-  }, [load])
+  }, [accessKeysEnabled, load])
 
   function handleCreated(result: CreateAccessKeyResult) {
     setCreatedKey(result)
@@ -139,6 +143,22 @@ export function IntegrationsAccessKeysPanel() {
 
   const activeKeys = tokens.filter((t) => !t.revokedAt)
   const revokedKeys = tokens.filter((t) => t.revokedAt)
+
+  if (!featuresLoading && !accessKeysEnabled) {
+    // M6 — no create controls when the server would reject them (ffApiTokens off).
+    return (
+      <section className="mt-8" data-testid="access-keys-disabled">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-fg-default">
+          <KeyRound className="h-4 w-4" aria-hidden />
+          Access keys
+        </h3>
+        <p className="mt-2 rounded-xl border border-border-default bg-surface-base px-4 py-3 text-sm text-fg-muted">
+          API access keys are turned off on this server. A platform administrator can enable them
+          under System settings → Platform.
+        </p>
+      </section>
+    )
+  }
 
   return (
     <section className="mt-8">

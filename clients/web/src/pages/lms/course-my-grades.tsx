@@ -22,6 +22,7 @@ import {
   type GradebookColumnForFinal,
 } from './gradebook/compute-course-final-percent'
 import { GradeHistoryPanel } from '../../components/grading/grade-history-panel'
+import { Button, Dialog } from '../../components/ui'
 import { WhatIfGradesPanel } from '../../components/grading/what-if-grades-panel'
 import { usePlatformFeatures } from '../../context/platform-features-context'
 import { FolderOpen } from 'lucide-react'
@@ -512,48 +513,26 @@ export default function CourseMyGrades() {
           )}
         </>
       )}
-      {historyItem && courseCode && (
-        <div
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-4 sm:items-center"
-          role="presentation"
-        >
-          <button
-            type="button"
-            className="absolute inset-0 cursor-default"
-            aria-label="Close"
-            onClick={() => closeGradeHistory()}
+      <Dialog
+        open={historyItem !== null && !!courseCode}
+        onClose={closeGradeHistory}
+        title={'Grade history'}
+        closeLabel="Close"
+        footer={
+          <Button variant="secondary" size="sm" onClick={closeGradeHistory}>
+            Close
+          </Button>
+        }
+      >
+        {historyItem ? (
+          <GradeHistoryPanel
+            title={historyItem.title}
+            events={historyEvents}
+            loading={historyLoad === 'loading'}
+            error={historyErr}
           />
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="relative z-[1] w-full max-w-md rounded-xl border border-border-default bg-surface-raised p-5 shadow-xl dark:border-border-default dark:bg-surface-raised"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="absolute end-3 top-3 rounded p-1 text-fg-muted hover:bg-surface-sunken dark:hover:bg-surface-overlay"
-              onClick={() => closeGradeHistory()}
-            >
-              <span className="sr-only">Close</span>✕
-            </button>
-            <GradeHistoryPanel
-              title={historyItem.title}
-              events={historyEvents}
-              loading={historyLoad === 'loading'}
-              error={historyErr}
-            />
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                className="rounded-lg border border-border-default bg-surface-raised px-3 py-1.5 text-sm text-fg-default hover:bg-surface-base dark:border-border-default dark:bg-surface-overlay"
-                onClick={() => closeGradeHistory()}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        ) : null}
+      </Dialog>
     </LmsPage>
   )
 }

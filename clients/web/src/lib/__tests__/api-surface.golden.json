@@ -294,9 +294,11 @@
     "BotConnection",
     "BotPlatform",
     "BotUserLink",
+    "BotUserLinkState",
     "deleteBotMapping",
     "disconnectBot",
     "fetchBotConnections",
+    "fetchBotUserLinkState",
     "fetchBotUserLinks",
     "fetchDiscordInvite",
     "startBotUserLink",
@@ -1616,7 +1618,8 @@
   "legal-api.ts": [
     "PendingLegalDocument",
     "acknowledgeLegalDocument",
-    "fetchPendingLegalDocuments"
+    "fetchPendingLegalDocuments",
+    "normalizePendingLegalDocuments"
   ],
   "library-api.ts": [
     "CreateBookPayload",

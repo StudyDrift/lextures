@@ -105,14 +105,34 @@ export default function PredictRevealRenderer({
   const runActionRef = useRef(runAction)
   runActionRef.current = runAction
   const fetchedRevealForCommit = useRef<string | null>(null)
+  // One idempotent re-commit per committedAt. StrictMode (and remounts) re-run this effect
+  // while the first request is in flight; a second concurrent re-commit races the first on the
+  // state revision and gets 409 revision_conflict, which used to leave the reveal on "Loading"
+  // forever. Share the in-flight request instead, and retry once if it fails.
+  const revealRequest = useRef<{ committedAt: string; promise: Promise<CommitResult> } | null>(null)
 
   useEffect(() => {
     if (!committed || !committedAt) return
     if (fetchedRevealForCommit.current === committedAt && reveal) return
     let cancelled = false
+    if (revealRequest.current?.committedAt !== committedAt) {
+      const fetchReveal = async (): Promise<CommitResult> => {
+        try {
+          return (await runActionRef.current('commit', {})) as CommitResult
+        } catch {
+          return (await runActionRef.current('commit', {})) as CommitResult
+        }
+      }
+      const promise = fetchReveal()
+      revealRequest.current = { committedAt, promise }
+      promise.catch(() => {
+        if (revealRequest.current?.promise === promise) revealRequest.current = null
+      })
+    }
+    const { promise } = revealRequest.current!
     void (async () => {
       try {
-        const raw = (await runActionRef.current('commit', {})) as CommitResult
+        const raw = await promise
         if (cancelled) return
         if (raw?.reveal) {
           fetchedRevealForCommit.current = committedAt

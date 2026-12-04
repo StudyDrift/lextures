@@ -6,6 +6,8 @@ import {
   type QuestionResult,
 } from '../../lib/course-evaluations-api'
 import { LmsPage } from './lms-page'
+import { RequireFeature } from '../../components/feature-unavailable'
+import { usePlatformFeatures } from '../../context/platform-features-context'
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })
@@ -105,7 +107,7 @@ function OpenTextResultCard({ question }: { question: QuestionResult }) {
   )
 }
 
-export default function CourseEvaluationResults() {
+function CourseEvaluationResultsContent() {
   const { courseCode } = useParams<{ courseCode: string }>()
   const [results, setResults] = useState<EvaluationResults | null>(null)
   const [loading, setLoading] = useState(true)
@@ -211,5 +213,20 @@ export default function CourseEvaluationResults() {
         )}
       </div>
     </LmsPage>
+  )
+}
+
+/** M6 — show a friendly unavailable state instead of an API 404 when the feature is off. */
+export default function CourseEvaluationResults() {
+  const { ffCourseEvaluations, loading } = usePlatformFeatures()
+  return (
+    <RequireFeature
+      enabled={ffCourseEvaluations === true}
+      loading={loading}
+      pageTitle="Evaluation Results"
+      featureName="Course evaluations"
+    >
+      <CourseEvaluationResultsContent />
+    </RequireFeature>
   )
 }

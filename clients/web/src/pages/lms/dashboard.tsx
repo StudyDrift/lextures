@@ -28,10 +28,12 @@ import { viewerHasParentChildren } from '../../lib/parent-api'
 import {
   getCachedHasParentChildren,
   getDashboardViewPreference,
+  mayHaveParentChildren,
   setCachedHasParentChildren,
   setDashboardViewPreference,
   shouldShowParentHome,
 } from '../../lib/dashboard-view-preference'
+import { listDependents } from '../../lib/managed-learners-api'
 import {
   courseGradebookViewPermission,
   fetchCourse,
@@ -62,7 +64,7 @@ import { DeadlineDateTime } from '../../components/timezone/deadline-datetime'
 import { useInboxUnreadCount, useCoursesRevision } from '../../context/use-inbox-unread'
 import { useCourseFeedUnread } from '../../context/use-course-feed-unread'
 import { usePermissions } from '../../context/use-permissions'
-import { canCreateCourses } from '../../lib/rbac-api'
+import { canCreateCourses, PERM_PARENT_DASHBOARD } from '../../lib/rbac-api'
 import {
   computeCourseFinalPercent,
   formatFinalPercent,
@@ -306,6 +308,9 @@ async function loadStaffRow(
  */
 export default function Dashboard() {
   const navigate = useNavigate()
+  const { allows, loading: permLoading } = usePermissions()
+  const { ffHomeschoolManagedLearners, loading: featuresLoading } = usePlatformFeatures()
+  const hasParentPermission = !permLoading && allows(PERM_PARENT_DASHBOARD)
   const [hasChildren, setHasChildren] = useState<boolean>(
     () => getAccountType() === 'parent' || getCachedHasParentChildren(),
   )
@@ -314,19 +319,31 @@ export default function Dashboard() {
       navigate('/parent', { replace: true })
       return
     }
+    if (permLoading || featuresLoading) return
     let cancelled = false
-    void viewerHasParentChildren().then((has) => {
+    void (async () => {
+      // `/parent/children` is 403 for accounts without children; only ask when a parent signal exists.
+      const hasManagedDependents =
+        !hasParentPermission && ffHomeschoolManagedLearners
+          ? await listDependents().then((d) => d.length > 0, () => false)
+          : false
+      const probe = mayHaveParentChildren({
+        hasParentPermission,
+        cachedHasChildren: getCachedHasParentChildren(),
+        hasManagedDependents,
+      })
+      const has = probe ? await viewerHasParentChildren() : false
       if (cancelled) return
       setCachedHasParentChildren(has)
       setHasChildren(has)
       if (shouldShowParentHome(has, getDashboardViewPreference())) {
         navigate('/parent', { replace: true })
       }
-    })
+    })()
     return () => {
       cancelled = true
     }
-  }, [navigate])
+  }, [navigate, permLoading, featuresLoading, hasParentPermission, ffHomeschoolManagedLearners])
   // A parent we already know about skips mounting the teacher dashboard while the redirect runs.
   if (shouldShowParentHome(hasChildren, getDashboardViewPreference())) {
     return <DashboardLoadingSkeleton />

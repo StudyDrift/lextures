@@ -64,4 +64,25 @@ describe('CommandPaletteDialog — accessibility', () => {
     const liveRegion = statuses.find((el) => el.getAttribute('aria-live') === 'polite')
     expect(liveRegion).toBeDefined()
   })
+  it('listbox owns only options/groups and activedescendant always resolves (axe)', async () => {
+    renderWithPalette()
+    await userEvent.keyboard('{Meta>}k{/Meta}')
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
+    const listbox = screen.getByRole('listbox', { name: /results/i })
+    const check = () => {
+      for (const child of Array.from(listbox.children)) {
+        expect(['option', 'group']).toContain(child.getAttribute('role'))
+      }
+      const input = screen.getByRole('searchbox', { name: /search/i })
+      const active = input.getAttribute('aria-activedescendant')
+      if (active) {
+        const target = document.getElementById(active)
+        expect(target).not.toBeNull()
+        expect(target).toHaveAttribute('role', 'option')
+      }
+    }
+    // Initial (possibly loading) state and after results settle.
+    check()
+    await waitFor(check)
+  })
 })

@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { LearnerProfilePanel } from '../../components/settings/learner-profile-panel'
 import { settingsViewFromPathname } from '../../components/layout/side-nav-path-utils'
 import { usePlatformScimEnabled } from '../../hooks/use-platform-scim-enabled'
+import { useCanManageOrgServiceTokens } from '../../hooks/use-can-manage-org-service-tokens'
 import { ImageModelPicker } from '../../components/image-model-picker'
 import { RequirePermission } from '../../components/require-permission'
 import { LtiToolsSettingsPanel } from '../../components/settings/lti-tools-settings-panel'
@@ -144,8 +145,13 @@ export default function Settings() {
     learnerProfileEnabled,
     emailTemplateEditorEnabled,
     aiProviderAbstractionEnabled,
+    ffApiTokens,
     loading: featuresLoading,
   } = usePlatformFeatures()
+  const canManageServiceTokens = useCanManageOrgServiceTokens(
+    activeView === 'integrations' && ffApiTokens === true,
+    canManageRbac,
+  )
   const [systemPrompts, setSystemPrompts] = useState<SystemPromptItem[]>([])
   const [systemPromptKey, setSystemPromptKey] = useState('')
   const [systemPromptDraft, setSystemPromptDraft] = useState('')
@@ -788,7 +794,8 @@ export default function Settings() {
             </p>
             <IntegrationsAccessKeysPanel />
             <CalendarSubscriptionsPanel />
-            <AdminServiceTokensPanel />
+            {/* M6 — org-admin-only section; hidden when access keys are off or for non-admins. */}
+            {canManageServiceTokens && <AdminServiceTokensPanel />}
             <IntegrationsMcpPanel />
           </div>
         )}

@@ -35,7 +35,7 @@ export default function MyProfilePage() {
   }, [featuresLoading, ffGamification])
 
   if (!featuresLoading && !ffGamification) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to="/" replace />
   }
 
   return (

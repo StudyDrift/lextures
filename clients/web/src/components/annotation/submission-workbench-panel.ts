@@ -30,3 +30,16 @@ export function submissionDocumentTabLabel(input: {
 export function studentGradeIsHidden(message: string): boolean {
   return /do not have permission to view grades/i.test(message)
 }
+
+/**
+ * Whether `/my-grades` shows a released grade for this item. A student asking the submission-grade
+ * endpoint for an ungraded or held item gets 403, so the student view checks here first.
+ */
+export function studentGradeIsReleased(
+  myGrades: { grades: Record<string, string>; heldGradeItemIds?: string[] },
+  itemId: string,
+): boolean {
+  const id = itemId.toLowerCase()
+  if ((myGrades.heldGradeItemIds ?? []).some((held) => held.toLowerCase() === id)) return false
+  return Object.keys(myGrades.grades).some((key) => key.toLowerCase() === id)
+}

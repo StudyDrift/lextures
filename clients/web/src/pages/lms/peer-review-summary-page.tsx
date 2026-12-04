@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next'
 import { EntityLabel } from '../../components/ui/entity-label'
 import { usePlatformFeatures } from '../../context/platform-features-context'
 import { LmsPage } from './lms-page'
+import { CourseAccessDeniedState } from './course-page-load-state'
+import { isForbiddenError } from '../../lib/errors'
 
 export default function PeerReviewSummaryPage() {
   const { t } = useTranslation('common')
@@ -18,6 +20,7 @@ export default function PeerReviewSummaryPage() {
   const [summary, setSummary] = useState<PeerReviewSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [accessDenied, setAccessDenied] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
@@ -27,10 +30,15 @@ export default function PeerReviewSummaryPage() {
     }
     setLoading(true)
     setError(null)
+    setAccessDenied(false)
     try {
       setSummary(await fetchPeerReviewSummary(courseCode, itemId))
     } catch (e) {
       setSummary(null)
+      if (isForbiddenError(e)) {
+        setAccessDenied(true)
+        return
+      }
       setError(e instanceof Error ? e.message : 'Could not load peer review summary.')
     } finally {
       setLoading(false)
@@ -69,6 +77,10 @@ export default function PeerReviewSummaryPage() {
         <p className="text-sm text-fg-muted">Peer review is not enabled.</p>
       </LmsPage>
     )
+  }
+
+  if (accessDenied) {
+    return <CourseAccessDeniedState pageTitle="Peer review summary" courseCode={courseCode} />
   }
 
   return (

@@ -10,8 +10,10 @@ import { EntityLabel } from '../../components/ui/entity-label'
 import { usePrompt } from '../../components/use-prompt'
 import { formatEntityLabel } from '../../lib/format-entity-label'
 import { LmsPage } from './lms-page'
+import { RequireFeature } from '../../components/feature-unavailable'
+import { usePlatformFeatures } from '../../context/platform-features-context'
 
-export default function ModerationDashboard() {
+function ModerationDashboardContent() {
   const { t } = useTranslation('common')
   const { prompt, InputDialogHost } = usePrompt()
   const { courseCode, itemId } = useParams<{ courseCode: string; itemId: string }>()
@@ -248,5 +250,20 @@ export default function ModerationDashboard() {
       )}
       {InputDialogHost}
     </LmsPage>
+  )
+}
+
+/** M6 — show a friendly unavailable state instead of an API 404 when the feature is off. */
+export default function ModerationDashboard() {
+  const { moderatedGradingEnabled, loading } = usePlatformFeatures()
+  return (
+    <RequireFeature
+      enabled={moderatedGradingEnabled !== false}
+      loading={loading}
+      pageTitle="Moderated grading"
+      featureName="Moderated grading"
+    >
+      <ModerationDashboardContent />
+    </RequireFeature>
   )
 }

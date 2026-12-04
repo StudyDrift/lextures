@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react'
-import { acknowledgeLegalDocument, fetchPendingLegalDocuments, type PendingLegalDocument } from '../../lib/legal-api'
+import { useEffect, useRef, useState } from 'react'
+import {
+  acknowledgeLegalDocument,
+  fetchPendingLegalDocuments,
+  normalizePendingLegalDocuments,
+  type PendingLegalDocument,
+} from '../../lib/legal-api'
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../../lib/legal-documents'
 
 const DOC_LINKS: Record<string, { label: string; href: string }> = {
@@ -11,11 +16,13 @@ export function LegalUpdateBanner() {
   const [pending, setPending] = useState<PendingLegalDocument[]>([])
   const [dismissing, setDismissing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // `disabled` only applies after a re-render, so a quick double click could post twice.
+  const inFlight = useRef(false)
 
   useEffect(() => {
     let active = true
     fetchPendingLegalDocuments()
-      .then(docs => { if (active) { setPending(docs); setError(null) } })
+      .then(docs => { if (active) { setPending(normalizePendingLegalDocuments(docs)); setError(null) } })
       .catch(() => { if (active) setPending([]) })
     return () => { active = false }
   }, [])
@@ -28,16 +35,24 @@ export function LegalUpdateBanner() {
   const link = DOC_LINKS[primary.document]
 
   async function handleAcknowledge() {
+    if (inFlight.current) return
+    inFlight.current = true
     setDismissing(true)
     setError(null)
+    const remaining = [...pending]
     try {
-      for (const doc of pending) {
+      // One POST per pending document; drop each as it succeeds so a retry does not repeat it.
+      while (remaining.length > 0) {
+        const doc = remaining[0]
         await acknowledgeLegalDocument(doc.document, doc.version)
+        remaining.shift()
       }
       setPending([])
     } catch {
+      setPending(remaining)
       setError('Could not save your acknowledgement. Please try again.')
     } finally {
+      inFlight.current = false
       setDismissing(false)
     }
   }
@@ -50,7 +65,7 @@ export function LegalUpdateBanner() {
     >
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
         <p>
-          <strong>Privacy Policy has been updated.</strong>{' '}
+          <strong>{link ? `${link.label} has been updated.` : 'Our policies have been updated.'}</strong>{' '}
           {link ? (
             <>
               Please review the{' '}

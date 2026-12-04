@@ -3,6 +3,7 @@ import { formatDateTime } from '../../lib/format'
 import { Library } from 'lucide-react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../../components/ui/empty-state'
+import { Button, Dialog } from '../../components/ui'
 import { usePermissions } from '../../context/use-permissions'
 import {
   createCourseMisconception,
@@ -209,6 +210,11 @@ export function CourseQuestionBankPage() {
   const [historyId, setHistoryId] = useState<string | null>(null)
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyRows, setHistoryRows] = useState<BankQuestionVersionSummary[]>([])
+  const closeQuestionEditor = useCallback(() => {
+    setCreateOpen(false)
+    setEditId(null)
+    setEditDetail(null)
+  }, [])
 
   const load = useCallback(async () => {
     if (!courseCode) return
@@ -621,257 +627,234 @@ export function CourseQuestionBankPage() {
           </div>
         )}
       </div>
-      {(createOpen || editId) && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) {
-              setCreateOpen(false)
-              setEditId(null)
-              setEditDetail(null)
-            }
-          }}
-        >
-          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border-default bg-surface-raised p-4 shadow-xl dark:border-border-subtle dark:bg-surface-base">
-            <h2 className="text-base font-semibold text-fg-default">
-              {editId ? 'Edit question' : 'New question'}
-            </h2>
-            <div className="mt-4 space-y-3">
-              <label htmlFor={stemFieldId} className="block text-xs font-medium text-fg-default">
-                Stem
-              </label>
-              <textarea
-                id={stemFieldId}
-                value={draft.stem}
-                onChange={(e) => setDraft((prev) => ({ ...prev, stem: e.target.value }))}
-                rows={4}
+      <Dialog
+        open={createOpen || editId !== null}
+        onClose={closeQuestionEditor}
+        title={editId ? 'Edit question' : 'New question'}
+        size="xl"
+        closeOnBackdrop={!busy}
+        closeOnEscape={!busy}
+        footer={
+          <>
+            <Button variant="secondary" disabled={busy} onClick={closeQuestionEditor}>
+              Cancel
+            </Button>
+            <Button disabled={busy} onClick={() => void (editId ? submitEdit() : submitCreate())}>
+              {busy ? 'Saving…' : editId ? 'Save changes' : 'Create question'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <label htmlFor={stemFieldId} className="block text-xs font-medium text-fg-default">
+            Stem
+          </label>
+          <textarea
+            id={stemFieldId}
+            value={draft.stem}
+            onChange={(e) => setDraft((prev) => ({ ...prev, stem: e.target.value }))}
+            rows={4}
+            className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
+          />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="block text-xs font-medium text-fg-default">
+              Type
+              <select
+                value={draft.questionType}
+                onChange={(e) => setDraft((prev) => ({ ...prev, questionType: e.target.value }))}
+                className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
+              >
+                {QUESTION_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-fg-default">
+              Status
+              <select
+                value={draft.status}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    status: e.target.value as QuestionDraft['status'],
+                  }))
+                }
+                className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
+              >
+                <option value="draft">Draft</option>
+                <option value="active">Active</option>
+                <option value="retired">Retired</option>
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-fg-default">
+              Points
+              <input
+                type="number"
+                min={0}
+                step="0.25"
+                value={draft.points}
+                onChange={(e) => setDraft((prev) => ({ ...prev, points: e.target.value }))}
                 className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
               />
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="block text-xs font-medium text-fg-default">
-                  Type
-                  <select
-                    value={draft.questionType}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, questionType: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
-                  >
-                    {QUESTION_TYPE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-xs font-medium text-fg-default">
-                  Status
-                  <select
-                    value={draft.status}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        status: e.target.value as QuestionDraft['status'],
-                      }))
-                    }
-                    className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="active">Active</option>
-                    <option value="retired">Retired</option>
-                  </select>
-                </label>
-                <label className="block text-xs font-medium text-fg-default">
-                  Points
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.25"
-                    value={draft.points}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, points: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
-                  />
-                </label>
-              </div>
-              {questionTypeSupportsChoiceShuffle(draft.questionType) && (
-                <label className="flex cursor-pointer items-start gap-2 text-sm text-fg-default">
-                  <input
-                    type="checkbox"
-                    checked={draft.lockAnswerOrder}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, lockAnswerOrder: e.target.checked }))}
-                    className="mt-0.5 h-4 w-4 rounded border-border-strong text-accent-fg dark:border-border-default"
-                  />
-                  <span>
-                    <span className="font-medium">Lock answer order</span>
-                    <span className="block text-xs font-normal text-fg-muted">
-                      When the quiz shuffles options, keep this question&apos;s choices in authored order (e.g.
-                      &quot;All of the above&quot; last).
-                    </span>
-                  </span>
-                </label>
-              )}
-              <label className="flex cursor-pointer items-start gap-2 text-sm text-fg-default">
-                <input
-                  type="checkbox"
-                  checked={draft.srsEligible}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, srsEligible: e.target.checked }))}
-                  className="mt-0.5 h-4 w-4 rounded border-border-strong text-accent-fg dark:border-border-default"
-                />
-                <span>
-                  <span className="font-medium">Spaced repetition eligible</span>
-                  <span className="block text-xs font-normal text-fg-muted">
-                    When the course turns on review practice and the server flag is enabled, quiz exposure can queue
-                    this item for learner review.
-                  </span>
-                </span>
-              </label>
-              <label className="block text-xs font-medium text-fg-default">
-                Explanation (optional)
-                <textarea
-                  value={draft.explanation}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, explanation: e.target.value }))}
-                  rows={2}
-                  className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
-                />
-              </label>
-              <label className="block text-xs font-medium text-fg-default">
-                Options JSON (optional)
-                <textarea
-                  value={draft.optionsJson}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, optionsJson: e.target.value }))}
-                  rows={4}
-                  placeholder='["Option A", "Option B"]'
-                  className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-3 py-2 font-mono text-sm dark:border-border-default dark:bg-surface-base"
-                />
-              </label>
-              <label className="block text-xs font-medium text-fg-default">
-                Correct answer JSON (optional)
-                <textarea
-                  value={draft.correctAnswerJson}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, correctAnswerJson: e.target.value }))}
-                  rows={3}
-                  placeholder='{"correctChoiceIndex":0}'
-                  className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-3 py-2 font-mono text-sm dark:border-border-default dark:bg-surface-base"
-                />
-              </label>
-              <label className="block text-xs font-medium text-fg-default">
-                Change note (optional)
-                <input
-                  value={draft.changeNote}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, changeNote: e.target.value }))}
-                  className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
-                  placeholder="Describe why this revision was made"
-                />
-              </label>
-              {editId && misconceptionCourseFlag && questionTypeSupportsChoiceShuffle(draft.questionType) ? (
-                <div className="rounded-lg border border-border-default p-3 dark:border-border-default">
-                  <p className="text-xs font-medium text-fg-default">
-                    Misconception tags (distractors)
-                  </p>
-                  <p className="mt-1 text-xs text-fg-muted">
-                    Tag wrong choices for remediation when the course enables misconception detection. Stable option
-                    UUIDs are required — save the question once if tags are unavailable.
-                  </p>
-                  {parsedMcChoices === null ? (
-                    <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">
-                      Options JSON must be a JSON array for tagging.
-                    </p>
-                  ) : (
-                    <ul className="mt-2 space-y-2">
-                      {parsedMcChoices.map((c, idx) => (
-                        <li
-                          key={c.id ?? `choice-${idx}`}
-                          className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                          <span
-                            className="min-w-0 truncate text-xs text-fg-muted"
-                            title={c.text}
-                          >
-                            {c.text || `(Choice ${idx + 1})`}
-                          </span>
-                          {c.id ? (
-                            <select
-                              className="max-w-full rounded-md border border-border-default bg-surface-raised px-2 py-1 text-xs dark:border-border-default dark:bg-surface-base"
-                              disabled={mcListLoading || mcTagBusyOptionId === c.id}
-                              value={tagByOptionId.get(c.id) ?? ''}
-                              onChange={(e) => {
-                                const v = e.target.value
-                                void setOptionMcTag(c.id as string, v === '' ? null : v)
-                              }}
-                            >
-                              <option value="">— None —</option>
-                              {mcList.map((m) => (
-                                <option key={m.id} value={m.id}>
-                                  {m.name}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <span className="text-xs text-amber-800 dark:text-amber-200">Save for option IDs</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <form
-                    onSubmit={(e) => void submitNewMisconception(e)}
-                    className="mt-3 space-y-2 border-t border-border-default pt-3 dark:border-border-default"
-                  >
-                    <p className="text-xs font-medium text-fg-default">New misconception</p>
-                    <input
-                      placeholder="Name"
-                      value={newMcName}
-                      onChange={(e) => setNewMcName(e.target.value)}
-                      className="w-full rounded-md border border-border-default px-2 py-1 text-xs dark:border-border-default dark:bg-surface-base"
-                    />
-                    <textarea
-                      placeholder="Remediation text (optional)"
-                      value={newMcBody}
-                      onChange={(e) => setNewMcBody(e.target.value)}
-                      rows={2}
-                      className="w-full rounded-md border border-border-default px-2 py-1 text-xs dark:border-border-default dark:bg-surface-base"
-                    />
-                    <button
-                      type="submit"
-                      disabled={newMcBusy || !newMcName.trim()}
-                      className="rounded-md border border-indigo-300 px-2 py-1 text-xs font-medium text-accent-fg disabled:opacity-50 dark:border-indigo-500/60 dark:text-indigo-300"
-                    >
-                      {newMcBusy ? 'Creating…' : 'Create misconception'}
-                    </button>
-                  </form>
-                </div>
-              ) : null}
-            </div>
-            {modalError && (
-              <p className="mt-3 text-sm text-rose-700 dark:text-rose-400" role="alert">
-                {modalError}
-              </p>
-            )}
-            <div className="mt-4 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setCreateOpen(false)
-                  setEditId(null)
-                  setEditDetail(null)
-                }}
-                className="rounded-md border border-border-strong px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-base disabled:opacity-50 dark:border-border-default dark:text-fg-default dark:hover:bg-surface-raised"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void (editId ? submitEdit() : submitCreate())}
-                className="rounded-md bg-accent-solid px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-              >
-                {busy ? 'Saving…' : editId ? 'Save changes' : 'Create question'}
-              </button>
-            </div>
+            </label>
           </div>
+          {questionTypeSupportsChoiceShuffle(draft.questionType) && (
+            <label className="flex cursor-pointer items-start gap-2 text-sm text-fg-default">
+              <input
+                type="checkbox"
+                checked={draft.lockAnswerOrder}
+                onChange={(e) => setDraft((prev) => ({ ...prev, lockAnswerOrder: e.target.checked }))}
+                className="mt-0.5 h-4 w-4 rounded border-border-strong text-accent-fg dark:border-border-default"
+              />
+              <span>
+                <span className="font-medium">Lock answer order</span>
+                <span className="block text-xs font-normal text-fg-muted">
+                  When the quiz shuffles options, keep this question&apos;s choices in authored order (e.g.
+                  &quot;All of the above&quot; last).
+                </span>
+              </span>
+            </label>
+          )}
+          <label className="flex cursor-pointer items-start gap-2 text-sm text-fg-default">
+            <input
+              type="checkbox"
+              checked={draft.srsEligible}
+              onChange={(e) => setDraft((prev) => ({ ...prev, srsEligible: e.target.checked }))}
+              className="mt-0.5 h-4 w-4 rounded border-border-strong text-accent-fg dark:border-border-default"
+            />
+            <span>
+              <span className="font-medium">Spaced repetition eligible</span>
+              <span className="block text-xs font-normal text-fg-muted">
+                When the course turns on review practice and the server flag is enabled, quiz exposure can queue
+                this item for learner review.
+              </span>
+            </span>
+          </label>
+          <label className="block text-xs font-medium text-fg-default">
+            Explanation (optional)
+            <textarea
+              value={draft.explanation}
+              onChange={(e) => setDraft((prev) => ({ ...prev, explanation: e.target.value }))}
+              rows={2}
+              className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
+            />
+          </label>
+          <label className="block text-xs font-medium text-fg-default">
+            Options JSON (optional)
+            <textarea
+              value={draft.optionsJson}
+              onChange={(e) => setDraft((prev) => ({ ...prev, optionsJson: e.target.value }))}
+              rows={4}
+              placeholder='["Option A", "Option B"]'
+              className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-3 py-2 font-mono text-sm dark:border-border-default dark:bg-surface-base"
+            />
+          </label>
+          <label className="block text-xs font-medium text-fg-default">
+            Correct answer JSON (optional)
+            <textarea
+              value={draft.correctAnswerJson}
+              onChange={(e) => setDraft((prev) => ({ ...prev, correctAnswerJson: e.target.value }))}
+              rows={3}
+              placeholder='{"correctChoiceIndex":0}'
+              className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-3 py-2 font-mono text-sm dark:border-border-default dark:bg-surface-base"
+            />
+          </label>
+          <label className="block text-xs font-medium text-fg-default">
+            Change note (optional)
+            <input
+              value={draft.changeNote}
+              onChange={(e) => setDraft((prev) => ({ ...prev, changeNote: e.target.value }))}
+              className="mt-1 w-full rounded-md border border-border-default bg-surface-raised px-2 py-1.5 text-sm dark:border-border-default dark:bg-surface-base"
+              placeholder="Describe why this revision was made"
+            />
+          </label>
+          {editId && misconceptionCourseFlag && questionTypeSupportsChoiceShuffle(draft.questionType) ? (
+            <div className="rounded-lg border border-border-default p-3 dark:border-border-default">
+              <p className="text-xs font-medium text-fg-default">
+                Misconception tags (distractors)
+              </p>
+              <p className="mt-1 text-xs text-fg-muted">
+                Tag wrong choices for remediation when the course enables misconception detection. Stable option
+                UUIDs are required — save the question once if tags are unavailable.
+              </p>
+              {parsedMcChoices === null ? (
+                <p className="mt-2 text-xs text-danger-fg">
+                  Options JSON must be a JSON array for tagging.
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {parsedMcChoices.map((c, idx) => (
+                    <li
+                      key={c.id ?? `choice-${idx}`}
+                      className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <span
+                        className="min-w-0 truncate text-xs text-fg-muted"
+                        title={c.text}
+                      >
+                        {c.text || `(Choice ${idx + 1})`}
+                      </span>
+                      {c.id ? (
+                        <select
+                          className="max-w-full rounded-md border border-border-default bg-surface-raised px-2 py-1 text-xs dark:border-border-default dark:bg-surface-base"
+                          disabled={mcListLoading || mcTagBusyOptionId === c.id}
+                          value={tagByOptionId.get(c.id) ?? ''}
+                          onChange={(e) => {
+                            const v = e.target.value
+                            void setOptionMcTag(c.id as string, v === '' ? null : v)
+                          }}
+                        >
+                          <option value="">— None —</option>
+                          {mcList.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-warning-fg">Save for option IDs</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form
+                onSubmit={(e) => void submitNewMisconception(e)}
+                className="mt-3 space-y-2 border-t border-border-default pt-3 dark:border-border-default"
+              >
+                <p className="text-xs font-medium text-fg-default">New misconception</p>
+                <input
+                  placeholder="Name"
+                  value={newMcName}
+                  onChange={(e) => setNewMcName(e.target.value)}
+                  className="w-full rounded-md border border-border-default px-2 py-1 text-xs dark:border-border-default dark:bg-surface-base"
+                />
+                <textarea
+                  placeholder="Remediation text (optional)"
+                  value={newMcBody}
+                  onChange={(e) => setNewMcBody(e.target.value)}
+                  rows={2}
+                  className="w-full rounded-md border border-border-default px-2 py-1 text-xs dark:border-border-default dark:bg-surface-base"
+                />
+                <button
+                  type="submit"
+                  disabled={newMcBusy || !newMcName.trim()}
+                  className="rounded-md border border-accent-border px-2 py-1 text-xs font-medium text-accent-fg disabled:opacity-50"
+                >
+                  {newMcBusy ? 'Creating…' : 'Create misconception'}
+                </button>
+              </form>
+            </div>
+          ) : null}
         </div>
-      )}
+        {modalError && (
+          <p className="mt-3 text-sm text-danger-fg" role="alert">
+            {modalError}
+          </p>
+        )}
+      </Dialog>
       {historyId && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"

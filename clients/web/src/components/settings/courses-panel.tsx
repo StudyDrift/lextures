@@ -57,43 +57,43 @@ const TONE_STYLES: Record<
   }
 > = {
   indigo: {
-    card: 'border-indigo-100/80 bg-gradient-to-br from-indigo-50/90 via-white to-white dark:border-indigo-900/40 dark:from-indigo-950/40 dark:via-neutral-900 dark:to-neutral-900',
+    card: 'border-accent-border bg-gradient-to-br from-accent-surface/90 via-surface-raised to-surface-raised',
     cardSelected:
-      'border-indigo-400 ring-2 ring-indigo-500/30 dark:border-indigo-500 dark:ring-indigo-400/30',
-    iconWrap: 'bg-indigo-100 text-accent-fg dark:bg-indigo-950/80 dark:text-indigo-300',
-    icon: 'text-accent-fg dark:text-indigo-300',
+      'border-accent-solid ring-2 ring-focus-ring/30',
+    iconWrap: 'bg-accent-surface text-accent-fg',
+    icon: 'text-accent-fg',
     value: 'text-fg-default',
   },
   emerald: {
-    card: 'border-emerald-100/80 bg-gradient-to-br from-emerald-50/90 via-white to-white dark:border-emerald-900/40 dark:from-emerald-950/40 dark:via-neutral-900 dark:to-neutral-900',
+    card: 'border-success-border bg-gradient-to-br from-success-surface/90 via-surface-raised to-surface-raised',
     cardSelected:
-      'border-emerald-400 ring-2 ring-emerald-500/30 dark:border-emerald-500 dark:ring-emerald-400/30',
-    iconWrap: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/80 dark:text-emerald-300',
-    icon: 'text-emerald-600 dark:text-emerald-300',
+      'border-success-fg ring-2 ring-success-fg/30',
+    iconWrap: 'bg-success-surface text-success-fg',
+    icon: 'text-success-fg',
     value: 'text-fg-default',
   },
   sky: {
-    card: 'border-sky-100/80 bg-gradient-to-br from-sky-50/90 via-white to-white dark:border-sky-900/40 dark:from-sky-950/40 dark:via-neutral-900 dark:to-neutral-900',
+    card: 'border-info-border bg-gradient-to-br from-info-surface/90 via-surface-raised to-surface-raised',
     cardSelected:
-      'border-sky-400 ring-2 ring-sky-500/30 dark:border-sky-500 dark:ring-sky-400/30',
-    iconWrap: 'bg-sky-100 text-sky-600 dark:bg-sky-950/80 dark:text-sky-300',
-    icon: 'text-sky-600 dark:text-sky-300',
+      'border-info-fg ring-2 ring-info-fg/30',
+    iconWrap: 'bg-info-surface text-info-fg',
+    icon: 'text-info-fg',
     value: 'text-fg-default',
   },
   slate: {
-    card: 'border-slate-200/90 bg-gradient-to-br from-slate-50/90 via-white to-white dark:border-border-default dark:from-neutral-800/60 dark:via-neutral-900 dark:to-neutral-900',
+    card: 'border-border-default bg-gradient-to-br from-surface-sunken/90 via-surface-raised to-surface-raised dark:border-border-default',
     cardSelected:
-      'border-slate-400 ring-2 ring-slate-400/40 dark:border-neutral-500 dark:ring-neutral-400/30',
+      'border-border-strong ring-2 ring-border-strong/40',
     iconWrap: 'bg-surface-sunken text-fg-muted dark:bg-surface-overlay dark:text-fg-muted',
     icon: 'text-fg-muted',
     value: 'text-fg-default',
   },
   rose: {
-    card: 'border-rose-100/80 bg-gradient-to-br from-rose-50/90 via-white to-white dark:border-rose-900/40 dark:from-rose-950/40 dark:via-neutral-900 dark:to-neutral-900',
+    card: 'border-danger-border bg-gradient-to-br from-danger-surface/90 via-surface-raised to-surface-raised',
     cardSelected:
-      'border-rose-400 ring-2 ring-rose-500/30 dark:border-rose-500 dark:ring-rose-400/30',
-    iconWrap: 'bg-rose-100 text-rose-600 dark:bg-rose-950/80 dark:text-rose-300',
-    icon: 'text-rose-600 dark:text-rose-300',
+      'border-danger-fg ring-2 ring-danger-fg/30',
+    iconWrap: 'bg-danger-surface text-danger-fg',
+    icon: 'text-danger-fg',
     value: 'text-fg-default',
   },
 }
@@ -186,7 +186,7 @@ function CoursesStatsCard({
       onClick={onSelect}
       aria-pressed={selected}
       aria-label={`${selected ? 'Hide' : 'Show'} ${label}: ${countLabel}`}
-      className={`relative flex h-full w-full flex-col overflow-hidden rounded-2xl border px-4 py-4 text-left shadow-sm transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${styles.card} ${ selected ? styles.cardSelected : '' }`}
+      className={`relative flex h-full w-full flex-col overflow-hidden rounded-2xl border px-4 py-4 text-left shadow-sm transition-[box-shadow,background-color,border-color] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/40 ${styles.card} ${ selected ? styles.cardSelected : '' }`}
     >
       <div className="flex items-start justify-between gap-3">
         {/* Fixed 2-line label band so values line up across cards */}
@@ -202,7 +202,7 @@ function CoursesStatsCard({
       </div>
       {loading ? (
         <div
-          className="mt-1.5 h-9 w-16 animate-pulse rounded-md bg-slate-200/80 dark:bg-neutral-700"
+          className="mt-1.5 h-9 w-16 animate-pulse rounded-md bg-border-default"
           aria-hidden
         />
       ) : (
@@ -244,7 +244,7 @@ function CoursesDashboardCards({
     return (
       <p
         role="alert"
-        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger-fg dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+        className="rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger-fg"
       >
         {error}
       </p>
@@ -331,30 +331,30 @@ function statusLabel(status: string): string {
 function CourseStatusBadge({ status }: { status: string }) {
   if (status === 'active') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-500/30">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-success-surface px-2.5 py-0.5 text-xs font-medium text-success-fg ring-1 ring-inset ring-success-fg/15">
+        <span className="h-1.5 w-1.5 rounded-full bg-success-fg" aria-hidden />
         Active
       </span>
     )
   }
   if (status === 'archived') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/15 dark:bg-rose-950/40 dark:text-rose-300 dark:ring-rose-500/30">
-        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden />
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-danger-surface px-2.5 py-0.5 text-xs font-medium text-danger-fg ring-1 ring-inset ring-danger-fg/15">
+        <span className="h-1.5 w-1.5 rounded-full bg-danger-fg" aria-hidden />
         Archived
       </span>
     )
   }
   if (status === 'draft') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-600/15 dark:bg-sky-950/40 dark:text-sky-300 dark:ring-sky-500/30">
-        <span className="h-1.5 w-1.5 rounded-full bg-sky-500" aria-hidden />
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-info-surface px-2.5 py-0.5 text-xs font-medium text-info-fg ring-1 ring-inset ring-info-fg/15">
+        <span className="h-1.5 w-1.5 rounded-full bg-info-fg" aria-hidden />
         Draft
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-sunken px-2.5 py-0.5 text-xs font-medium text-fg-muted ring-1 ring-inset ring-slate-500/15 dark:bg-surface-overlay dark:text-fg-muted dark:ring-neutral-600/40">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-sunken px-2.5 py-0.5 text-xs font-medium text-fg-muted ring-1 ring-inset ring-border-strong/15 dark:bg-surface-overlay dark:text-fg-muted">
       {statusLabel(status)}
     </span>
   )
@@ -442,7 +442,7 @@ function CourseReportView({
               type="button"
               disabled={busy}
               onClick={() => onOpen(`/courses/${code}`)}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent-solid px-3 py-2 text-sm font-medium text-white hover:bg-accent disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-surface-raised"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent-solid px-3 py-2 text-sm font-medium text-fg-on-accent hover:bg-accent disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ExternalLink className="h-4 w-4" aria-hidden />}
               Open course
@@ -492,7 +492,7 @@ function CoursesResultsTable({
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full text-left text-sm">
-        <thead className="bg-slate-50/80 text-fg-muted/60 dark:text-fg-muted">
+        <thead className="bg-surface-sunken/80 text-fg-muted/60 dark:text-fg-muted">
           <tr>
             <th scope="col" className="px-5 py-2.5 text-xs font-semibold uppercase tracking-wide">
               Title
@@ -514,11 +514,11 @@ function CoursesResultsTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-neutral-800">
+        <tbody className="divide-y divide-border-subtle">
           {loading ? (
             <tr>
               <td colSpan={6} className="px-5 py-12 text-center">
-                <Loader2 className="mx-auto h-5 w-5 animate-spin text-indigo-500" aria-hidden />
+                <Loader2 className="mx-auto h-5 w-5 animate-spin text-accent-fg" aria-hidden />
                 <p className="mt-2 text-sm text-fg-muted">{loadingLabel}</p>
               </td>
             </tr>
@@ -526,7 +526,7 @@ function CoursesResultsTable({
             <tr>
               <td colSpan={6} className="px-5 py-12 text-center">
                 <BookOpen
-                  className="mx-auto h-8 w-8 text-slate-300 dark:text-neutral-600"
+                  className="mx-auto h-8 w-8 text-fg-subtle"
                   aria-hidden
                 />
                 <p className="mt-2 text-sm font-medium text-fg-muted">
@@ -539,7 +539,7 @@ function CoursesResultsTable({
             data.items.map((course: PlatformCourseRow) => (
               <tr
                 key={course.id}
-                className="transition-colors hover:bg-slate-50/80 dark:hover:bg-neutral-800/40"
+                className="transition-colors hover:bg-surface-sunken/80"
               >
                 <td className="px-5 py-3">
                   <CourseLaunchLink
@@ -878,7 +878,7 @@ export function CoursesPanel() {
             <div className="border-b border-border-subtle px-5 py-3 dark:border-border-subtle">
               <p
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger-fg dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+                className="rounded-lg border border-danger-border bg-danger-surface px-3 py-2 text-sm text-danger-fg"
               >
                 {filterError}
               </p>
@@ -932,7 +932,7 @@ export function CoursesPanel() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Course code or title"
-                className="w-full rounded-xl border border-border-default bg-slate-50/50 py-2.5 pl-10 pr-3 text-sm text-fg-default shadow-inner transition-colors placeholder:text-fg-subtle focus:border-indigo-300 focus:bg-surface-raised focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-border-default dark:bg-surface-base dark:text-fg-default dark:placeholder:text-neutral-500 dark:focus:border-indigo-500/50 dark:focus:bg-surface-base"
+                className="w-full rounded-xl border border-border-default bg-surface-sunken/50 py-2.5 pl-10 pr-3 text-sm text-fg-default shadow-inner transition-colors placeholder:text-fg-subtle focus:border-accent-border focus:bg-surface-raised focus:outline-none focus:ring-2 focus:ring-focus-ring/20 dark:border-border-default dark:bg-surface-base dark:text-fg-default dark:focus:bg-surface-base"
               />
             </div>
           </label>
@@ -992,7 +992,7 @@ export function CoursesPanel() {
           <div className="border-t border-border-subtle px-5 py-3 dark:border-border-subtle">
             <p
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger-fg dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+              className="rounded-lg border border-danger-border bg-danger-surface px-3 py-2 text-sm text-danger-fg"
             >
               {error}
             </p>
@@ -1002,7 +1002,7 @@ export function CoursesPanel() {
         {!submittedQ.trim() ? (
           <div className="border-t border-border-subtle px-5 py-12 dark:border-border-subtle">
             <div className="mx-auto flex max-w-sm flex-col items-center text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-accent-fg ring-1 ring-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-900/50">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-surface text-accent-fg ring-1 ring-accent-border">
                 <Sparkles className="h-6 w-6" aria-hidden />
               </span>
               <p className="mt-4 text-sm font-medium text-fg-default">

@@ -4,9 +4,13 @@
 FROM golang:1.26.11-bookworm
 WORKDIR /app
 
+# Defaults fit a ~2 GB Docker VM; docker-compose.dev.yml passes DEV_GOFLAGS / DEV_GOMAXPROCS
+# (empty / 0 = Go defaults, i.e. parallel builds on all cores).
+ARG DEV_GOFLAGS="-p=1 -gcflags=all=-l"
+ARG DEV_GOMAXPROCS=1
 ENV CGO_ENABLED=0
-ENV GOFLAGS="-p=1 -gcflags=all=-l"
-ENV GOMAXPROCS=1
+ENV GOFLAGS=${DEV_GOFLAGS}
+ENV GOMAXPROCS=${DEV_GOMAXPROCS}
 # Pinned: @latest can require a newer Go than the app image; bump when upgrading the base `golang` image.
 RUN go install github.com/air-verse/air@v1.61.0
 
@@ -15,10 +19,14 @@ RUN go mod download
 
 # Cold compiles of internal/httpserver OOM in ~2GB Docker Desktop VMs (compile: signal: killed).
 # Build once at image build time and seed the Go cache; entrypoint copies the binary when tmp/main is missing.
+# A BuildKit cache mount keeps the build cache across image rebuilds, so `COPY . .` invalidating
+# this layer costs an incremental compile instead of a cold one. (Modules stay in the image layer
+# above so the go_mod_cache volume is seeded from it on first run.)
 COPY . .
-RUN mkdir -p /opt/go-build-cache-seed \
-    && GOCACHE=/opt/go-build-cache-seed \
-       go build -o /opt/lextures-server-dev-main ./cmd/server
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    go build -o /opt/lextures-server-dev-main ./cmd/server \
+    && mkdir -p /opt/go-build-cache-seed \
+    && cp -a /root/.cache/go-build/. /opt/go-build-cache-seed/
 
 COPY docker-entrypoint.dev.sh /usr/local/bin/docker-entrypoint.dev.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.dev.sh

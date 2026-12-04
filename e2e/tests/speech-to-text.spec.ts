@@ -4,6 +4,11 @@
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from '../fixtures/test.js'
 
+// One test flips the global speechToTextEnabled flag off. Under fullyParallel it ran beside the
+// "when enabled" tests in other workers and disabled STT underneath them, so keep this file's
+// tests in one worker, in order.
+test.describe.configure({ mode: 'default' })
+
 const API_BASE = process.env.E2E_API_URL ?? 'http://localhost:8080'
 const E2E_ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'admin@e2e.test'
 const E2E_ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? 'E2eTestPass1!'

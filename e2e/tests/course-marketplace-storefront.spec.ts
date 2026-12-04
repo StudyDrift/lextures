@@ -11,10 +11,15 @@
  *   [x] UI: sidenav → storefront → filter → detail → Buy CTA handoff
  *   [x] UI: flag off shows not-available (no sidenav link)
  */
-import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
 import { injectToken, mainNav, uniqueEmail } from '../fixtures/test.js'
 import { apiSignup } from '../fixtures/api.js'
+import { runSql, sqlUnavailableReason } from '../lib/db-sql.js'
+
+// The "flag off" tests flip the global ffCourseMarketplace flag. Under fullyParallel they ran in
+// other workers at the same time as the UI/API tests and hid the storefront from them, so keep
+// this file's tests in one worker, in order.
+test.describe.configure({ mode: 'default' })
 
 const API_BASE = process.env.E2E_API_URL ?? 'http://localhost:8080'
 const PASSWORD = 'E2eTestPass1!'
@@ -25,14 +30,6 @@ function uid(prefix = 'mkt3') {
 
 function authHeaders(token: string) {
   return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
-}
-
-function databaseUrl(): string {
-  return (
-    process.env.DATABASE_URL ??
-    process.env.E2E_DATABASE_URL ??
-    'postgres://studydrift:studydrift@localhost:5432/studydrift?sslmode=disable'
-  )
 }
 
 async function getAdminToken(): Promise<string> {
@@ -140,7 +137,7 @@ FROM "user".users u
 WHERE lower(u.email) = lower('${userEmail.replace(/'/g, "''")}')
 ON CONFLICT DO NOTHING;
 `
-  execFileSync('psql', [databaseUrl(), '-v', 'ON_ERROR_STOP=1', '-c', sql], { stdio: 'pipe' })
+  runSql(sql)
 }
 
 test.describe('Marketplace storefront — API', () => {
@@ -152,6 +149,8 @@ test.describe('Marketplace storefront — API', () => {
   })
 
   test('lists free and paid courses; excludes draft; free_only; detail; owned', async () => {
+    const noSql = sqlUnavailableReason()
+    test.skip(noSql !== null, noSql ?? '')
     const admin = await getAdminToken()
     await setCourseMarketplaceFlag(admin, true)
 
@@ -186,16 +185,8 @@ test.describe('Marketplace storefront — API', () => {
     })
 
     // Draft cannot be listed via API (422); force-list via SQL to prove storefront still excludes it.
-    execFileSync(
-      'psql',
-      [
-        databaseUrl(),
-        '-v',
-        'ON_ERROR_STOP=1',
-        '-c',
-        `UPDATE course.courses SET marketplace_listed = TRUE, marketplace_listed_at = NOW() WHERE id = '${draft.id}'::uuid;`,
-      ],
-      { stdio: 'pipe' },
+    runSql(
+      `UPDATE course.courses SET marketplace_listed = TRUE, marketplace_listed_at = NOW() WHERE id = '${draft.id}'::uuid;`,
     )
 
     const learnerEmail = uniqueEmail('mkt3-learner')
@@ -381,6 +372,8 @@ test.describe('Marketplace storefront — UI', () => {
   })
 
   test('owned course shows Go to course', async ({ page }) => {
+    const noSql = sqlUnavailableReason()
+    test.skip(noSql !== null, noSql ?? '')
     const admin = await getAdminToken()
     await setCourseMarketplaceFlag(admin, true)
 

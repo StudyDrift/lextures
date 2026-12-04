@@ -72,6 +72,7 @@ export function FeatureToggleRow({
       <button
         type="button"
         role="switch"
+        aria-label={label}
         aria-checked={enabled}
         aria-describedby={descriptionId}
         onClick={() => {

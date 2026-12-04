@@ -8,6 +8,8 @@ import {
 } from '../../lib/course-evaluations-api'
 import { authorizedFetch } from '../../lib/api'
 import { LmsPage } from './lms-page'
+import { RequireFeature } from '../../components/feature-unavailable'
+import { usePlatformFeatures } from '../../context/platform-features-context'
 
 function RatingQuestion({
   question,
@@ -132,7 +134,7 @@ function OpenTextQuestion({
   )
 }
 
-export default function CourseEvaluation() {
+function CourseEvaluationContent() {
   const { courseCode } = useParams<{ courseCode: string }>()
 
   const [status, setStatus] = useState<EvaluationStatus | null>(null)
@@ -304,5 +306,20 @@ export default function CourseEvaluation() {
         </form>
       </div>
     </LmsPage>
+  )
+}
+
+/** M6 — show a friendly unavailable state instead of an API 404 when the feature is off. */
+export default function CourseEvaluation() {
+  const { ffCourseEvaluations, loading } = usePlatformFeatures()
+  return (
+    <RequireFeature
+      enabled={ffCourseEvaluations === true}
+      loading={loading}
+      pageTitle="Course Evaluation"
+      featureName="Course evaluations"
+    >
+      <CourseEvaluationContent />
+    </RequireFeature>
   )
 }

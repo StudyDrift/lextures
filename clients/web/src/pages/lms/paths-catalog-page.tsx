@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Route } from 'lucide-react'
+import { EmptyState } from '../../components/ui'
 import {
   fetchCatalogPaths,
   formatCents,
@@ -8,21 +9,50 @@ import {
   type LearningPathSummary,
 } from '../../lib/learning-paths-api'
 
+const PATHS_UNAVAILABLE_TITLE = 'Learning paths aren\u2019t available'
+
 export default function PathsCatalogPage() {
   const [paths, setPaths] = useState<LearningPathSummary[]>([])
   const [q, setQ] = useState('')
   const [loading, setLoading] = useState(true)
+  const [unavailable, setUnavailable] = useState(false)
 
   useEffect(() => {
     let active = true
     setLoading(true)
     fetchCatalogPaths(q)
-      .then((rows) => active && setPaths(rows))
+      .then((rows) => {
+        if (!active) return
+        setUnavailable(false)
+        setPaths(rows)
+      })
+      .catch(() => {
+        if (!active) return
+        setUnavailable(true)
+        setPaths([])
+      })
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
   }, [q])
+
+  if (unavailable) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-10" data-testid="paths-unavailable">
+        <h1 className="mb-6 flex items-center gap-2 text-2xl font-bold text-fg-default">
+          <Route className="size-6" aria-hidden />
+          Learning paths
+        </h1>
+        <EmptyState
+          icon={Route}
+          title={PATHS_UNAVAILABLE_TITLE}
+          body="Learning paths are turned off on this site."
+          primaryAction={{ label: 'Go to home page', to: '/' }}
+        />
+      </main>
+    )
+  }
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">

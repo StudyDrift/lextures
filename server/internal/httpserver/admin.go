@@ -30,7 +30,7 @@ func (d Deps) adminRbacUser(w http.ResponseWriter, r *http.Request) (uuid.UUID, 
 	}
 	u, err := auth.UserFromRequest(r, d.JWTSigner)
 	if err != nil {
-		apierr.WriteJSON(w, http.StatusUnauthorized, apierr.CodeUnauthorized, "Sign in required.")
+		writeBearerAuthFailure(w, r, err)
 		return uuid.UUID{}, false
 	}
 	userID, err := uuid.Parse(u.UserID)

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   formatTimeSpent,
   getCachedHasParentChildren,
+  mayHaveParentChildren,
   setCachedHasParentChildren,
   getDashboardViewPreference,
   setDashboardViewPreference,
@@ -39,5 +40,19 @@ describe('dashboard view preference', () => {
     expect(getCachedHasParentChildren()).toBe(true)
     setCachedHasParentChildren(false)
     expect(getCachedHasParentChildren()).toBe(false)
+  })
+})
+
+describe('mayHaveParentChildren', () => {
+  const none = { hasParentPermission: false, cachedHasChildren: false, hasManagedDependents: false }
+
+  it('skips the probe when nothing points to a parent', () => {
+    expect(mayHaveParentChildren(none)).toBe(false)
+  })
+
+  it('probes for the Parent role, a cached answer, or managed learners', () => {
+    expect(mayHaveParentChildren({ ...none, hasParentPermission: true })).toBe(true)
+    expect(mayHaveParentChildren({ ...none, cachedHasChildren: true })).toBe(true)
+    expect(mayHaveParentChildren({ ...none, hasManagedDependents: true })).toBe(true)
   })
 })

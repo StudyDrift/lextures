@@ -61,17 +61,17 @@ export function ResetJobProgress({ courseCode, jobId, onDone }: ResetJobProgress
         aria-valuemax={100}
         aria-valuenow={pct}
         aria-label={t('contentTools.reset.jobProgressLabel')}
-        className="h-2 overflow-hidden rounded bg-slate-200 dark:bg-neutral-700"
+        className="h-2 overflow-hidden rounded bg-border-default"
       >
-        <div className="h-full bg-sky-600 transition-all" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-accent-solid motion-safe:transition-[width]" style={{ width: `${pct}%` }} />
       </div>
       {error ? (
-        <p className="text-xs text-rose-600" role="alert">
+        <p className="text-xs text-danger-fg" role="alert">
           {error}
         </p>
       ) : null}
       {job?.error ? (
-        <p className="text-xs text-rose-600" role="alert">
+        <p className="text-xs text-danger-fg" role="alert">
           {job.error}
         </p>
       ) : null}

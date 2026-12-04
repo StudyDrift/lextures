@@ -1612,7 +1612,7 @@ html[data-motion-controls='off'] .lx-control-spinner {
 
 /* Segmented / tab indicator (FR-3). */
 .lx-control-indicator {
-  will-change: transform, width;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {

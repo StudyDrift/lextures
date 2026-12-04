@@ -58,3 +58,16 @@ export function setCachedHasParentChildren(v: boolean): void {
     // Ignore storage errors.
   }
 }
+
+/**
+ * Whether `/api/v1/parent/children` can answer for this viewer. The endpoint returns 403 for
+ * accounts with no children, so the dashboard only probes it when something already points to
+ * a parent: the Parent role, an earlier positive answer, or managed learners (homeschool #772).
+ */
+export function mayHaveParentChildren(signals: {
+  hasParentPermission: boolean
+  cachedHasChildren: boolean
+  hasManagedDependents: boolean
+}): boolean {
+  return signals.hasParentPermission || signals.cachedHasChildren || signals.hasManagedDependents
+}

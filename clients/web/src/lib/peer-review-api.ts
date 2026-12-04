@@ -1,4 +1,5 @@
 import { authorizedFetch } from './api'
+import { throwApiStatusError } from './errors'
 
 function enc(s: string): string {
   return encodeURIComponent(s)
@@ -73,7 +74,7 @@ export async function putPeerReviewConfig(
       body: JSON.stringify(body),
     },
   )
-  if (!res.ok) throw new Error(await res.text())
+  if (!res.ok) await throwApiStatusError(res, 'Peer review request failed.')
   return (await res.json()) as PeerReviewConfig
 }
 
@@ -82,13 +83,13 @@ export async function postPeerReviewAllocate(courseCode: string, itemId: string)
     `/api/v1/courses/${enc(courseCode)}/assignments/${enc(itemId)}/peer-review/allocate`,
     { method: 'POST' },
   )
-  if (!res.ok) throw new Error(await res.text())
+  if (!res.ok) await throwApiStatusError(res, 'Peer review request failed.')
   return (await res.json()) as { allocationsCreated: number }
 }
 
 export async function fetchPeerReviewAssigned(): Promise<PeerReviewAllocation[]> {
   const res = await authorizedFetch('/api/v1/peer-review/assigned')
-  if (!res.ok) throw new Error(await res.text())
+  if (!res.ok) await throwApiStatusError(res, 'Peer review request failed.')
   const raw = (await res.json()) as { allocations?: PeerReviewAllocation[] }
   return raw.allocations ?? []
 }
@@ -102,13 +103,13 @@ export async function postPeerReviewSubmit(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-  if (!res.ok) throw new Error(await res.text())
+  if (!res.ok) await throwApiStatusError(res, 'Peer review request failed.')
 }
 
 export async function fetchPeerReviewSummary(courseCode: string, itemId: string): Promise<PeerReviewSummary> {
   const res = await authorizedFetch(
     `/api/v1/courses/${enc(courseCode)}/assignments/${enc(itemId)}/peer-review/summary`,
   )
-  if (!res.ok) throw new Error(await res.text())
+  if (!res.ok) await throwApiStatusError(res, 'Peer review request failed.')
   return (await res.json()) as PeerReviewSummary
 }

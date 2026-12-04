@@ -923,7 +923,11 @@ export default function CourseModuleAssignmentPage() {
               courseCode={courseCode}
               markupTarget={assignmentMarkupTarget}
               contentTitle={title || 'Assignment'}
-              emptyMessage="No instructions yet. Select Edit to add Markdown."
+              emptyMessage={
+                canEdit
+                  ? 'No instructions yet. Open the Assignment actions menu and choose Edit to add some.'
+                  : 'No instructions yet.'
+              }
             />
             {showSubmissionWorkbench && !viewerCanPreviewSubmissions ? (
               <>

@@ -2,10 +2,9 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import { usePlatformFeatures } from '../../context/platform-features-context'
 import { fetchOrgTaxSettings, fetchTaxReport, saveOrgTaxSettings, type OrgTaxSettings } from '../../lib/tax-api'
 import { authorizedFetch } from '../../lib/api'
+import { orgIdFromMe } from '../../lib/me-org'
 import { formatMoney } from '../../lib/billing-api'
 import { LmsPage } from './lms-page'
-
-type MeOrg = { orgId?: string }
 
 export default function OrgTaxSettingsPage() {
   const titleId = useId()
@@ -28,8 +27,7 @@ export default function OrgTaxSettingsPage() {
     try {
       const meRes = await authorizedFetch('/api/v1/me')
       if (!meRes.ok) throw new Error('Could not load profile.')
-      const me = (await meRes.json()) as MeOrg
-      const oid = me.orgId
+      const oid = orgIdFromMe(await meRes.json())
       if (!oid) throw new Error('No organization found.')
       setOrgId(oid)
       const [s, report] = await Promise.all([

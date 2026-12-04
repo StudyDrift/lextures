@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { BlockDuringImpersonation } from './auth/block-during-impersonation'
 import { ManagedLearnerSwitch } from './auth/managed-learner-switch'
 import { RequireAuth } from './auth/require-auth'
+import { RequireCoursePermission } from './auth/require-course-permission'
 import { ApiErrorBoundary } from './components/api-error-boundary'
 import { AppShell } from './components/layout/app-shell'
 import { RouteFallback } from './components/route-fallback'
@@ -176,8 +177,6 @@ export default function App() {
               <Route path="modules/lti/:itemId" element={<Pages.CourseModuleLtiPage />} />
               <Route path="modules/vibe-activity/:itemId" element={<Pages.CourseModuleVibeActivityPage />} />
               <Route path="modules/textbook-resource/:itemId" element={<Pages.CourseModuleTextbookResourcePage />} />
-              <Route path="questions" element={<Pages.CourseQuestionBankPage />} />
-              <Route path="misconception-report" element={<Pages.CourseMisconceptionReportPage />} />
               <Route path="modules" element={<Pages.CourseModules />} />
               <Route path="live" element={<Pages.CourseLivePage />} />
               <Route path="office-hours" element={<Pages.CourseOfficeHoursPage />} />
@@ -188,24 +187,31 @@ export default function App() {
               <Route path="reports" element={<Pages.CourseStudentReportsPage />} />
               <Route path="at-risk" element={<Pages.CourseAtRiskPage />} />
               <Route path="checklist" element={<Pages.CourseChecklistPage />} />
-              <Route path="event-log" element={<Pages.CourseEventLogPage />} />
               <Route path="students/:enrollmentId/progress" element={<Pages.StudentProgressPage />} />
-              <Route path="standards-gradebook" element={<Pages.CourseStandardsGradebook />} />
               <Route path="standards-coverage" element={<Pages.CourseStandardsCoveragePage />} />
-              <Route path="mastery-heatmap" element={<Pages.CourseMasteryHeatmap />} />
               <Route path="outcomes-report" element={<Pages.CourseOutcomesReport />} />
-              <Route path="whats-working" element={<Pages.CourseWhatsWorking />} />
               <Route path="content-tools" element={<Pages.CourseContentToolsInsights />} />
               <Route path="enrollments" element={<Pages.CourseEnrollments />} />
               <Route path="attendance" element={<Pages.CourseAttendance />} />
-              <Route path="behavior" element={<Pages.CourseBehavior />} />
-              <Route path="report-cards" element={<Pages.CourseReportCards />} />
               <Route path="reading-dashboard" element={<Pages.ReadingDashboardPage />} />
               <Route path="whiteboard" element={<Pages.CourseWhiteboardPage />} />
               <Route path="whiteboard/:boardId" element={<Pages.CourseWhiteboardPage />} />
               <Route path="final-grades" element={<Pages.FinalGradeSubmission />} />
               <Route path="evaluation" element={<Pages.CourseEvaluation />} />
               <Route path="evaluation-results" element={<Pages.CourseEvaluationResults />} />
+              {/* Instructor-only pages: redirect to course home when the viewer lacks access (QA M3). */}
+              <Route element={<RequireCoursePermission capability="question-bank" />}>
+                <Route path="questions" element={<Pages.CourseQuestionBankPage />} />
+                <Route path="misconception-report" element={<Pages.CourseMisconceptionReportPage />} />
+              </Route>
+              <Route element={<RequireCoursePermission capability="gradebook" />}>
+                <Route path="event-log" element={<Pages.CourseEventLogPage />} />
+                <Route path="standards-gradebook" element={<Pages.CourseStandardsGradebook />} />
+                <Route path="mastery-heatmap" element={<Pages.CourseMasteryHeatmap />} />
+                <Route path="whats-working" element={<Pages.CourseWhatsWorking />} />
+                <Route path="behavior" element={<Pages.CourseBehavior />} />
+                <Route path="report-cards" element={<Pages.CourseReportCards />} />
+              </Route>
               <Route index element={<Pages.CourseDetail />} />
             </Route>
             <Route path="/calendar" element={<Pages.Calendar />} />
@@ -339,7 +345,9 @@ export default function App() {
             />
           </Route>
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Legacy alias: older links and tests still point at /dashboard. */}
+        <Route path="/dashboard" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Pages.NotFoundPage />} />
       </Routes>
     </Suspense>
   )

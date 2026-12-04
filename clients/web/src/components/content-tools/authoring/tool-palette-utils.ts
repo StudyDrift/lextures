@@ -37,3 +37,10 @@ export function groupToolsByCategory(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([category, groupTools]) => ({ category, tools: groupTools }))
 }
+
+/** Built-in diagnostic tools (foundation/sandbox canaries) — never offered to instructors. */
+const INTERNAL_TOOL_IDS: ReadonlySet<string> = new Set(['noop_probe', 'sandbox_probe'])
+
+export function isInternalContentTool(toolId: string): boolean {
+  return INTERNAL_TOOL_IDS.has(toolId)
+}

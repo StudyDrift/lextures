@@ -67,8 +67,11 @@ func UserFromRequestOrAccessKey(r *http.Request, signer *JWTSigner, pool *pgxpoo
 			return AuthUser{}, r.Context(), ErrInvalidToken
 		}
 		rt, err := apitokens.ResolveBearer(r.Context(), pool, token, timeNow())
-		if err != nil {
+		if errors.Is(err, apitokens.ErrInvalidAccessKey) {
 			return AuthUser{}, r.Context(), ErrInvalidToken
+		}
+		if err != nil {
+			return AuthUser{}, r.Context(), storeErr(err)
 		}
 		ipHash := apitokens.HashClientIP(ipHashKey, apitokens.ClientIPFromRequest(r))
 		apitokens.RecordUsage(rt.ID, ipHash)
@@ -100,8 +103,11 @@ func UserFromRequestOrAccessKey(r *http.Request, signer *JWTSigner, pool *pgxpoo
 			return AuthUser{}, r.Context(), ErrInvalidToken
 		}
 		row, err := lookupAccessKeyOwner(r.Context(), pool, *rt.OwnerUserID)
-		if err != nil {
+		if errors.Is(err, ErrInvalidToken) {
 			return AuthUser{}, r.Context(), ErrInvalidToken
+		}
+		if err != nil {
+			return AuthUser{}, r.Context(), storeErr(err)
 		}
 		ctx := context.WithValue(r.Context(), apiTokenAuthKey{}, meta)
 		return AuthUser{UserID: row.ID.String(), Email: row.Email}, ctx, nil
@@ -113,7 +119,7 @@ func UserFromRequestOrAccessKey(r *http.Request, signer *JWTSigner, pool *pgxpoo
 		}
 		active, err := impersonationrepo.IsActive(r.Context(), pool, imp.JTI, timeNow())
 		if err != nil {
-			return AuthUser{}, r.Context(), ErrInvalidToken
+			return AuthUser{}, r.Context(), storeErr(err)
 		}
 		if !active {
 			return AuthUser{}, r.Context(), ErrInvalidToken
@@ -137,7 +143,7 @@ func UserFromRequestOrAccessKey(r *http.Request, signer *JWTSigner, pool *pgxpoo
 		}
 		active, err := impersonationrepo.IsActive(r.Context(), pool, ml.JTI, timeNow())
 		if err != nil {
-			return AuthUser{}, r.Context(), ErrInvalidToken
+			return AuthUser{}, r.Context(), storeErr(err)
 		}
 		if !active {
 			return AuthUser{}, r.Context(), ErrInvalidToken

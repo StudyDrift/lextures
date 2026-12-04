@@ -58,7 +58,7 @@ export function StudentTodoWeekPicker({ value, onChange, now = new Date() }: Stu
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex w-full min-w-[12rem] items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-raised px-3 py-2.5 text-start shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out hover:border-border-strong hover:bg-surface-base active:scale-[0.98] dark:border-border-default dark:bg-surface-raised dark:text-fg-default dark:hover:border-border-default dark:hover:bg-surface-overlay sm:w-auto"
+        className="inline-flex w-full min-w-[12rem] items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-raised px-3 py-2.5 text-start shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out hover:border-border-strong hover:bg-surface-base active:scale-[0.96] dark:border-border-default dark:bg-surface-raised dark:text-fg-default dark:hover:border-border-default dark:hover:bg-surface-overlay sm:w-auto"
       >
         <span className="flex min-w-0 items-center gap-2">
           <CalendarRange className="h-4 w-4 shrink-0 text-accent-fg" aria-hidden />
