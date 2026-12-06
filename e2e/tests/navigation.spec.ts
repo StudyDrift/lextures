@@ -25,7 +25,7 @@ test.describe('Navigation', () => {
     await expect(page).toHaveURL('/inbox')
   })
 
-  test('breadcrumb shows course title inside a course page', async ({ coursePage: page, seededCourse }) => {
+  test('breadcrumb shows course title inside a course page', async ({ sharedCoursePage: page, sharedCourse: seededCourse }) => {
     await page.goto(`/courses/${seededCourse.courseCode}`)
     // The breadcrumb nav contains the course title.
     const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })

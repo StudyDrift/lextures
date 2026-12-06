@@ -18,7 +18,7 @@ test.describe('Dashboard', () => {
     await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible()
   })
 
-  test('shows quick links when the instructor has courses', async ({ coursePage: page }) => {
+  test('shows quick links when the instructor has courses', async ({ sharedCoursePage: page }) => {
     await page.goto('/')
     const dashboardMain = page.locator('[data-onboarding="dashboard-main"]')
     await expect(dashboardMain).toBeVisible({ timeout: 30000 })

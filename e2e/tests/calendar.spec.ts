@@ -8,7 +8,7 @@
 import { test, expect } from '../fixtures/test.js'
 
 test.describe('Calendar', () => {
-  test('course calendar loads', async ({ coursePage: page, seededCourse }) => {
+  test('course calendar loads', async ({ sharedCoursePage: page, sharedCourse: seededCourse }) => {
     await page.goto(`/courses/${seededCourse.courseCode}/calendar`)
     await expect(page.getByRole('heading', { name: /calendar/i })).toBeVisible()
     // A month view should show day-of-week headers or a month name.
