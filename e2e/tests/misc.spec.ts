@@ -59,14 +59,14 @@ test.describe('Admin', () => {
 // ── Question bank ─────────────────────────────────────────────────────────────
 
 test.describe('Question bank', () => {
-  test('question bank page loads', async ({ coursePage: page, seededCourse }) => {
+  test('question bank page loads', async ({ sharedCoursePage: page, sharedCourse: seededCourse }) => {
     await page.goto(`/courses/${seededCourse.courseCode}/questions`)
     await expect(
       page.getByRole('heading', { name: /question bank|questions/i }).first(),
     ).toBeVisible()
   })
 
-  test('search filters are visible', async ({ coursePage: page, seededCourse }) => {
+  test('search filters are visible', async ({ sharedCoursePage: page, sharedCourse: seededCourse }) => {
     await page.goto(`/courses/${seededCourse.courseCode}/questions`)
     // There should be at least one search/filter input.
     await expect(page.getByRole('searchbox').or(page.getByRole('textbox')).first()).toBeVisible({
@@ -78,7 +78,7 @@ test.describe('Question bank', () => {
 // ── Notebook ──────────────────────────────────────────────────────────────────
 
 test.describe('Notebook', () => {
-  test('notebook page loads for enrolled student', async ({ page, seededCourse }) => {
+  test('notebook page loads for enrolled student', async ({ page, sharedCourse: seededCourse }) => {
     await injectToken(page, seededCourse.studentToken)
     await page.goto(`/courses/${seededCourse.courseCode}/notebook`)
     await expect(page.getByRole('heading', { name: /notebook/i })).toBeVisible()

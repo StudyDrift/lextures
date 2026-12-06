@@ -535,8 +535,7 @@ jobs:
   lighthouse-dashboard-dark:
     name: Dashboard (dark mode)
     needs: e2e-build
-    # Playwright 1.49 has no Chromium build for ubuntu-latest (26.04).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       E2E_USE_DOCKER: "0"
@@ -674,8 +673,7 @@ jobs:
   e2e:
     name: E2E shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
     needs: e2e-build
-    # Playwright 1.49 has no Chromium build for ubuntu-latest (26.04).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -752,7 +750,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-shell-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
 
-      # node_modules + browser bundle only; the ubuntu-24.04 runner image already has Chromium's OS deps.
+      # node_modules + browser bundle only; the runner image already has Chromium's OS deps.
       - name: Restore e2e runtime
         run: |
           if [ "${{ steps.web-node-modules.outputs.cache-hit }}" != "true" ]; then

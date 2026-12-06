@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     container:
-      image: mcr.microsoft.com/playwright:v1.49.1-jammy
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     env:
       E2E_USE_DOCKER: '0'
       E2E_DATABASE_URL: postgres://e2e:e2e@postgres:5432/e2e?sslmode=disable
