@@ -59,7 +59,7 @@ export default function CeTranscript() {
   if (!ffCeuTracking) {
     return (
       <LmsPage title="CE Transcript">
-        <p role="alert">CEU tracking is not enabled for this institution.</p>
+        <p role="alert">CEU tracking isn&apos;t turned on for this site.</p>
       </LmsPage>
     )
   }

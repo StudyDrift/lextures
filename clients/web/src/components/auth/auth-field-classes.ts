@@ -1,16 +1,30 @@
-/** Shared styles for logged-out auth flows (login, signup, MFA, etc.). */
+/**
+ * Shared styles for logged-out auth flows (login, signup, MFA, etc.).
+ * Semantic tokens only (UX.1) — the accent follows the app / org brand, not a separate auth palette (M7).
+ */
 
 export const authCardClass =
-  'rounded-xl border border-stone-200/90 bg-white p-7 shadow-[0_1px_2px_rgba(28,25,23,0.06)] dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-none'
+  'rounded-xl border border-border-default bg-surface-raised p-7 shadow-sm'
 
+/** Page heading on auth screens. */
+export const authTitleClass = 'lex-auth-display text-[1.7rem] leading-snug text-fg-default'
+
+/** Supporting copy under the auth heading. */
+export const authSubtitleClass = 'mt-2 text-sm leading-relaxed text-fg-muted'
+
+/** Raw `<input>` styling for auth fields that are not yet on `components/ui` Input. */
 export const authFieldClass =
-  'w-full rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-stone-900 shadow-sm outline-none transition-[background-color,color,border-color] placeholder:text-stone-400 focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 dark:border-neutral-600 dark:bg-neutral-950 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:border-teal-500 dark:focus:ring-teal-500/20'
+  'w-full rounded-lg border border-border-default bg-surface-raised px-3 py-2.5 text-fg-default shadow-sm outline-none transition-[background-color,color,border-color] placeholder:text-fg-subtle focus:border-accent-border focus:ring-2 focus:ring-border-focus'
 
-export const authPrimaryButtonClass =
-  'flex w-full items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-[background-color,color,border-color] hover:bg-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-teal-700 dark:hover:bg-teal-600 dark:focus-visible:outline-teal-700'
+/** Extra classes for a full-width primary `Button` on auth pages. */
+export const authPrimaryButtonClass = 'w-full py-2.5'
 
 export const authMutedLinkClass =
-  'font-medium text-teal-900 underline-offset-4 hover:text-teal-800 hover:underline dark:text-teal-300 dark:hover:text-teal-200'
+  'font-medium text-accent-fg underline-offset-4 hover:underline'
 
+/** Outline-style action rendered as a link (e.g. SAML sign-in). */
 export const authOutlineButtonClass =
-  'flex w-full items-center justify-center rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm transition-[background-color,color,border-color] hover:border-teal-600/35 hover:bg-stone-50 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:border-teal-500/40 dark:hover:bg-neutral-800'
+  'flex w-full items-center justify-center rounded-xl border border-border-default bg-surface-raised px-4 py-2.5 text-sm font-semibold text-fg-default shadow-sm transition-[background-color,color,border-color] hover:border-accent-border hover:bg-surface-sunken'
+
+/** Form-level error text (not tied to a single field). */
+export const authErrorTextClass = 'text-sm text-danger-fg'

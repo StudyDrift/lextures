@@ -5,6 +5,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/lextures/lextures/server/internal/apierr"
 	"github.com/lextures/lextures/server/internal/auth"
@@ -124,6 +127,49 @@ func TestManagedLearnerGuardMiddleware(t *testing.T) {
 	if rec4.Code != http.StatusOK {
 		t.Fatalf("exit status %d", rec4.Code)
 	}
+
+	// C4: child accounts cannot create courses or use the starter library.
+	for _, tc := range []struct{ method, path string }{
+		{http.MethodPost, "/api/v1/courses"},
+		{http.MethodPost, "/api/v1/courses/import/from-course"},
+		{http.MethodGet, "/api/v1/starter-library"},
+		{http.MethodPost, "/api/v1/starter-library/math-3-5/use"},
+		{http.MethodPost, "/api/v1/feedback"},
+	} {
+		req := httptest.NewRequest(tc.method, tc.path, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("%s %s status %d, want 403", tc.method, tc.path, rec.Code)
+		}
+	}
+
+	// C5: returning to the parent (password-checked in the handler) passes the guard.
+	exitToParent := httptest.NewRequest(http.MethodPost, learnAsExitPath, nil)
+	exitToParent.Header.Set("Authorization", "Bearer "+token)
+	rec5 := httptest.NewRecorder()
+	handler.ServeHTTP(rec5, exitToParent)
+	if rec5.Code != http.StatusOK {
+		t.Fatalf("exit-to-parent status %d", rec5.Code)
+	}
+}
+
+func TestAllowLearnAsExitAttempt_LimitsGuesses(t *testing.T) {
+	actor := uuid.New()
+	now := time.Now()
+	for i := 0; i < learnAsExitMaxAttempts; i++ {
+		if !allowLearnAsExitAttempt(actor, now) {
+			t.Fatalf("attempt %d should be allowed", i+1)
+		}
+	}
+	if allowLearnAsExitAttempt(actor, now) {
+		t.Fatal("attempt past the limit should be refused")
+	}
+	if !allowLearnAsExitAttempt(actor, now.Add(learnAsExitWindow+time.Second)) {
+		t.Fatal("window reset should allow a new attempt")
+	}
+	clearLearnAsExitAttempts(actor)
 }
 
 func TestWriteManagedLearnersErr_ConsentRules(t *testing.T) {

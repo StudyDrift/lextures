@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { BlockDuringImpersonation } from './auth/block-during-impersonation'
+import { BlockForChildAccount } from './auth/block-for-child-account'
 import { ManagedLearnerSwitch } from './auth/managed-learner-switch'
 import { RequireAuth } from './auth/require-auth'
 import { RequireCoursePermission } from './auth/require-course-permission'
@@ -106,7 +107,7 @@ export default function App() {
                 </BlockDuringImpersonation>
               }
             />
-            <Route path="/me/purchases" element={<Pages.MyPurchasesPage />} />
+            <Route path="/me/purchases" element={<BlockForChildAccount><Pages.MyPurchasesPage /></BlockForChildAccount>} />
             <Route path="/me/creator/earnings" element={<Pages.CreatorEarningsPage />} />
             <Route path="/admin/tax" element={<Pages.OrgTaxSettingsPage />} />
             <Route path="/checkout/success" element={<Pages.CheckoutSuccessPage />} />
@@ -131,12 +132,12 @@ export default function App() {
             <Route path="/ai" element={<Pages.AskAiPage />} />
             <Route path="/review" element={<Pages.ReviewSessionPage />} />
             <Route path="/courses" element={<Pages.Courses />} />
-            <Route path="/starter-library" element={<Pages.StarterLibraryPage />} />
+            <Route path="/starter-library" element={<BlockForChildAccount><Pages.StarterLibraryPage /></BlockForChildAccount>} />
             <Route path="/my-paths" element={<Pages.MyPaths />} />
             <Route path="/creator/learning-paths" element={<Pages.CreatorLearningPathsPage />} />
             <Route path="/notebooks/global" element={<Pages.GlobalNotebookPage />} />
             <Route path="/notebooks" element={<Pages.MyNotebooksPage />} />
-            <Route path="/courses/create" element={<Pages.CourseCreate />} />
+            <Route path="/courses/create" element={<BlockForChildAccount><Pages.CourseCreate /></BlockForChildAccount>} />
             <Route path="/courses/:courseCode" element={<Pages.CourseLayout />}>
               <Route path="settings/*" element={<Pages.CourseSettings />} />
               <Route path="feed" element={<Pages.CourseFeedPage />} />
@@ -240,15 +241,15 @@ export default function App() {
             <Route path="/admin/ccr/achievements" element={<Pages.AdminCCRAchievementsPage />} />
             <Route path="/admin/quarantine" element={<Pages.AdminQuarantinePage />} />
             <Route path="/catalog" element={<Pages.CourseCatalogPage />} />
-            <Route path="/marketplace" element={<Pages.MarketplacePage />} />
-            <Route path="/marketplace/:slug" element={<Pages.MarketplaceCoursePage />} />
+            <Route path="/marketplace" element={<BlockForChildAccount><Pages.MarketplacePage /></BlockForChildAccount>} />
+            <Route path="/marketplace/:slug" element={<BlockForChildAccount><Pages.MarketplaceCoursePage /></BlockForChildAccount>} />
             <Route
               path="/marketplace/:slug/claim"
-              element={<Pages.MarketplacePurchaseActionPage />}
+              element={<BlockForChildAccount><Pages.MarketplacePurchaseActionPage /></BlockForChildAccount>}
             />
             <Route
               path="/marketplace/:slug/checkout"
-              element={<Pages.MarketplacePurchaseActionPage />}
+              element={<BlockForChildAccount><Pages.MarketplacePurchaseActionPage /></BlockForChildAccount>}
             />
             <Route path="/tool-marketplace" element={<Pages.ToolMarketplacePage />} />
             <Route path="/tool-marketplace/:toolId" element={<Pages.ToolMarketplaceDetailPage />} />

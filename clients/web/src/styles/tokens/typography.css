@@ -50,6 +50,13 @@
   --lx-type-code-size: calc(0.875rem * var(--lx-type-mult)); /* 14 */
   --lx-type-code-leading: calc(1.375rem * var(--lx-type-mult)); /* 22 */
 
+  /*
+   * M6 — lesson / long-form reading text (markdown pages, content pages).
+   * 18px at scale=1; child mode (root 112.5%) lands ~20px because this is rem-based.
+   */
+  --lx-type-reading-size: calc(1.125rem * var(--lx-type-mult)); /* 18 */
+  --lx-type-reading-leading: 1.7;
+
   /* Long-form measure (FR-4) */
   --lx-type-measure: 65ch;
   --lx-type-measure-min: 45ch;
@@ -60,6 +67,27 @@
 html[data-type-scale='on'] {
   --lx-type-body-size: calc(1rem * var(--lx-type-mult)); /* 16 */
   --lx-type-body-leading: calc(1.5rem * var(--lx-type-mult)); /* 24 */
+}
+
+/*
+ * M6 — phones and touch screens: 16px body text regardless of the type-scale flag.
+ * Most feature code sizes body copy with Tailwind's text-sm (14px) / text-xs (12px),
+ * so remap those theme tokens here instead of file-by-file. Desktop density is unchanged.
+ * Unlayered, so it wins over Tailwind's @layer theme defaults.
+ */
+@media (pointer: coarse), (max-width: 40rem) {
+  :root {
+    --text-xs: 0.875rem; /* 12 → 14 */
+    --text-xs--line-height: calc(1.25 / 0.875);
+    --text-sm: 1rem; /* 14 → 16 */
+    --text-sm--line-height: 1.5;
+    --lx-type-body-size: calc(1rem * var(--lx-type-mult)); /* 16 */
+    --lx-type-body-leading: calc(1.5rem * var(--lx-type-mult)); /* 24 */
+    --lx-type-body-sm-size: calc(0.9375rem * var(--lx-type-mult)); /* 15 */
+    --lx-type-body-sm-leading: calc(1.375rem * var(--lx-type-mult)); /* 22 */
+    --lx-type-caption-size: calc(0.875rem * var(--lx-type-mult)); /* 14 */
+    --lx-type-caption-leading: calc(1.25rem * var(--lx-type-mult)); /* 20 */
+  }
 }
 
 /* Arabic (and other locales needing larger effective size) — FR i18n. */
@@ -140,6 +168,12 @@ html.ui-mode-elementary {
   line-height: var(--lx-type-body-leading);
   font-weight: 400;
   text-wrap: pretty;
+}
+
+/* M6 — lesson / reading content (18px, scales with reading prefs and child mode). */
+@utility text-reading {
+  font-size: var(--lx-type-reading-size);
+  line-height: var(--lx-type-reading-leading);
 }
 
 @utility text-body-sm {

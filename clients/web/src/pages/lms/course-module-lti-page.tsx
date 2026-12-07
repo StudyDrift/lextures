@@ -59,7 +59,7 @@ export default function CourseModuleLtiPage() {
   return (
     <LmsPage
       title={safeTitle}
-      description="Launches in the frame below when your administrator has enabled LTI."
+      description="Launches in the frame below when LTI is turned on for this site."
     >
       <div className="mb-4">
         <Link

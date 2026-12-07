@@ -93,6 +93,13 @@
     "fetchArchivedCourses",
     "restoreArchivedCourse"
   ],
+  "assign-learners-api.ts": [
+    "AssignCoursesOutcome",
+    "TeachableCourse",
+    "assignLearnerToCourses",
+    "assignLearnersToCourse",
+    "listTeachableCourses"
+  ],
   "attendance-api.ts": [
     "AttendanceCode",
     "AttendanceCodesResponse",
@@ -1766,10 +1773,12 @@
   ],
   "managed-learners-api.ts": [
     "DependentCourseEnrollment",
+    "LearnAsExitError",
     "ManagedDependent",
     "createDependent",
     "deleteDependent",
-    "exitLearnAs",
+    "endLearnAsAndSignOut",
+    "exitLearnAsToParent",
     "listDependentCourses",
     "listDependents",
     "patchDependent",
@@ -2011,7 +2020,11 @@
     "ParentHoursLogEntry",
     "ParentHoursSubjectTotal",
     "ParentRecordSubmission",
+    "ParentRecordsError",
     "ParentRecordsSettings",
+    "ParentTranscriptCourse",
+    "ParentTranscriptPreview",
+    "SCHOOL_NAME_REQUIRED",
     "createParentHoursEntry",
     "deleteParentHoursEntry",
     "downloadHoursLogCSV",
@@ -2021,6 +2034,10 @@
     "fetchParentHoursLog",
     "fetchParentRecordSubmissions",
     "fetchParentRecordsSettings",
+    "fetchParentTranscript",
+    "parseCreditsDraft",
+    "setParentTranscriptCredits",
+    "todayInTimeZone",
     "updateParentHoursEntry",
     "updateParentRecordsSettings"
   ],
@@ -2306,6 +2323,7 @@
     "StarterModule",
     "StarterModuleSummary",
     "StarterPage",
+    "StarterQuizPreview",
     "StarterSubject",
     "StarterSummary",
     "copyStarterCourse",

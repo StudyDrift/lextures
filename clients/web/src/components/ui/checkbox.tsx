@@ -31,7 +31,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     <label
       htmlFor={id}
       className={cx(
-        'inline-flex min-h-6 cursor-pointer items-start gap-2.5 text-sm text-fg-default',
+        'inline-flex min-h-6 cursor-pointer items-start gap-2.5 text-sm text-fg-default pointer-coarse:min-h-11 pointer-coarse:py-2.5',
         disabled && 'cursor-not-allowed opacity-50',
       )}
     >

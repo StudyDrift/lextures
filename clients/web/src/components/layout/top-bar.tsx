@@ -1,6 +1,6 @@
 import { lazy, Suspense, useId, useMemo, useRef, useState } from 'react'
 
-import { ChevronDown, LogOut, Menu, User } from 'lucide-react'
+import { ChevronDown, CreditCard, LogOut, Menu, Settings, User } from 'lucide-react'
 import { matchPath, useLocation, useNavigate } from 'react-router-dom'
 const AiTutorMenu = lazy(() => import('../tutor-panel').then((m) => ({ default: m.AiTutorMenu })))
 const FeedbackWidgetMenu = lazy(() =>
@@ -37,6 +37,10 @@ import { ReadingPreferencesPanel } from '../a11y/ReadingPreferencesPanel'
 import { usePlatformFeatures } from '../../context/platform-features-context'
 import { Menu as UiMenu } from '../ui/menu'
 import { iosAppAccountMenuItem } from './ios-app-account-menu-item'
+import { useIsChildAccount } from '../../hooks/use-is-child-account'
+import { useImpersonatingSession } from '../../hooks/use-impersonating-session'
+import { endLearnAsAndSignOut } from '../../lib/managed-learners-api'
+import type { MenuItem } from '../ui/menu'
 
 function UserMenu() {
   const navigate = useNavigate()
@@ -44,6 +48,9 @@ function UserMenu() {
   const profile = useTopBarAccountProfile()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
+  const child = useIsChildAccount()
+  const impersonating = useImpersonatingSession()
+  const { ffStripeBilling } = usePlatformFeatures()
 
   async function signOut() {
     // A learner on a family device signs out to "Who's learning?" without touching
@@ -51,6 +58,13 @@ function UserMenu() {
     if (isFamilySessionActive()) {
       await signOutFamilySession()
       navigate(FAMILY_PICKER_PATH, { replace: true })
+      return
+    }
+    // Learn-as (C5): this browser holds only the learner token; end it and sign out fully.
+    if (child) {
+      await endLearnAsAndSignOut()
+      applyUiTheme('light')
+      navigate('/login', { replace: true })
       return
     }
     const rt = getRefreshToken()
@@ -69,6 +83,63 @@ function UserMenu() {
     applyUiTheme('light')
     navigate('/login', { replace: true })
   }
+
+  const accountItems: MenuItem[] = [
+    {
+      id: 'profile',
+      textValue: 'Profile',
+      label: (
+        <span className="flex items-center gap-2">
+          <User className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+          Profile
+        </span>
+      ),
+      // A child's profile lives on their own Settings page (#775).
+      onSelect: () => navigate(child ? '/settings' : '/settings/account'),
+    },
+  ]
+  // M1: Settings and Billing belong in the account menu. Not during Learn-as / view-as.
+  if (!impersonating) {
+    accountItems.push({
+      id: 'settings',
+      textValue: 'Settings',
+      label: (
+        <span className="flex items-center gap-2">
+          <Settings className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+          Settings
+        </span>
+      ),
+      onSelect: () => navigate('/settings'),
+    })
+    if (ffStripeBilling) {
+      accountItems.push({
+        id: 'billing',
+        textValue: 'Billing',
+        label: (
+          <span className="flex items-center gap-2">
+            <CreditCard className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+            Billing
+          </span>
+        ),
+        onSelect: () => navigate('/me/billing'),
+      })
+    }
+  }
+  // Child mode (C4): no app-store promo for children.
+  if (!child) accountItems.push(iosAppAccountMenuItem())
+  accountItems.push({
+    id: 'sign-out',
+    textValue: 'Sign out',
+    label: (
+      <span className="flex items-center gap-2">
+        <LogOut className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+        Sign out
+      </span>
+    ),
+    onSelect: () => {
+      void signOut()
+    },
+  })
 
   const name = profileName(profile)
   const viewerId = getJwtSubject() ?? profile?.email ?? 'viewer'
@@ -105,33 +176,7 @@ function UserMenu() {
         anchorRef={triggerRef}
         placement="bottom-end"
         aria-label="Account"
-        items={[
-          {
-            id: 'profile',
-            textValue: 'Profile',
-            label: (
-              <span className="flex items-center gap-2">
-                <User className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
-                Profile
-              </span>
-            ),
-            onSelect: () => navigate('/settings/account'),
-          },
-          iosAppAccountMenuItem(),
-          {
-            id: 'sign-out',
-            textValue: 'Sign out',
-            label: (
-              <span className="flex items-center gap-2">
-                <LogOut className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
-                Sign out
-              </span>
-            ),
-            onSelect: () => {
-              void signOut()
-            },
-          },
-        ]}
+        items={accountItems}
       />
     </div>
   )
@@ -159,7 +204,7 @@ function CourseEnrollmentViewDropdown() {
 
   if (!show || !courseCode) return null
 
-  const label = courseViewMode === 'student' ? 'Test Student' : 'Staff'
+  const label = courseViewMode === 'student' ? 'Test Student' : 'Teacher'
   const triggerClass =
     courseViewMode === 'student'
       ? 'inline-flex max-w-full items-center gap-1.5 rounded-xl border border-warning-border bg-warning-surface px-2 py-1.5 text-xs font-semibold text-warning-fg shadow-sm transition-[background-color,color,border-color] hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-border/40 md:gap-2 md:px-3 md:py-2 md:text-sm'
@@ -188,7 +233,7 @@ function CourseEnrollmentViewDropdown() {
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-busy={enteringPreview || undefined}
-        aria-label={`View course as ${label}. Open menu to switch between staff and Test Student preview.`}
+        aria-label={`View course as ${label}. Open menu to switch between teacher and Test Student preview.`}
         onClick={() => setOpen((o) => !o)}
         className={triggerClass}
       >
@@ -210,10 +255,10 @@ function CourseEnrollmentViewDropdown() {
         items={[
           {
             id: 'staff',
-            textValue: 'Staff',
+            textValue: 'Teacher',
             label: (
               <span className="flex flex-col gap-0.5">
-                <span className="font-semibold text-fg-default">Staff</span>
+                <span className="font-semibold text-fg-default">Teacher</span>
                 <span className="text-xs font-normal text-fg-muted">
                   Manage course content, gradebook, and settings
                 </span>
@@ -249,6 +294,7 @@ export function TopBar() {
   const [readingPanelOpen, setReadingPanelOpen] = useState(false)
   const { ffReadingPreferences } = usePlatformFeatures()
   const { aiTutorEnabled } = useCourseNavFeatures()
+  const childAccount = useIsChildAccount()
   const courseCode = useMemo(() => {
     const m = matchPath({ path: '/courses/:courseCode', end: false }, location.pathname)
     const code = m?.params.courseCode
@@ -295,9 +341,12 @@ export function TopBar() {
           </Suspense>
         ) : null}
         <CanvasImportHeaderWidget />
-        <Suspense fallback={null}>
-          <FeedbackWidgetMenu />
-        </Suspense>
+        {/* Child mode (C4): no free-text feedback to staff from children (under-13 data). */}
+        {childAccount ? null : (
+          <Suspense fallback={null}>
+            <FeedbackWidgetMenu />
+          </Suspense>
+        )}
         <HelpWidgetMenu />
         <NotificationsDrawerTrigger open={notificationsOpen} onOpen={() => setNotificationsOpen(true)} />
         <CourseEnrollmentViewDropdown />

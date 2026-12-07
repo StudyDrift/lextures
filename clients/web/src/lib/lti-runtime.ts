@@ -1,6 +1,6 @@
 /** Shown when the API process cannot launch LTI (setting off or RSA key not loaded). */
 export const ltiNotEnabledMessage =
-  "LTI isn't enabled on this server. Ask your administrator to turn it on."
+  "LTI isn't turned on for this site yet."
 
 /**
  * Admin-facing variant for Settings → LTI tools (#791): the reader *is* the administrator,

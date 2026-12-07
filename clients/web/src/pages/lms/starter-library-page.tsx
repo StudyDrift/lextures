@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BookOpen } from 'lucide-react'
-import { Button, Dialog, Field, InlineAlert, Input, Radio, RadioGroup, Select } from '../../components/ui'
+import { Button, Dialog, Field, InlineAlert, Input, Select } from '../../components/ui'
+import { MultiSelectChecklist } from '../../components/enrollment/multi-select-checklist'
 import { usePlatformFeatures } from '../../context/platform-features-context'
 import { listDependents, type ManagedDependent } from '../../lib/managed-learners-api'
 import {
@@ -34,7 +35,7 @@ export default function StarterLibraryPage() {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<PendingCopy | null>(null)
   const [learners, setLearners] = useState<ManagedDependent[]>([])
-  const [learnerId, setLearnerId] = useState('')
+  const [learnerIds, setLearnerIds] = useState<string[]>([])
   const [working, setWorking] = useState(false)
 
   const load = useCallback(async () => {
@@ -68,10 +69,10 @@ export default function StarterLibraryPage() {
 
   async function openAssign(next: PendingCopy) {
     if (!ffHomeschoolManagedLearners) {
-      await runCopy(next, '')
+      await runCopy(next, [])
       return
     }
-    setLearnerId('')
+    setLearnerIds([])
     setPending(next)
     try {
       const rows = await listDependents()
@@ -81,18 +82,19 @@ export default function StarterLibraryPage() {
     }
   }
 
-  async function runCopy(next: PendingCopy, assignTo: string) {
+  async function runCopy(next: PendingCopy, assignTo: readonly string[]) {
     setWorking(true)
     setError(null)
+    // The server copies the course and enrolls every chosen learner together: all or nothing.
     try {
       const result =
         next.kind === 'use'
-          ? await copyStarterCourse(next.slug, assignTo || undefined)
+          ? await copyStarterCourse(next.slug, assignTo)
           : await generateStarterCourse({
               gradeBand,
               subject,
               focus: focus.trim() || undefined,
-              learnerUserId: assignTo || undefined,
+              learnerUserIds: assignTo,
             })
       setPending(null)
       navigate(`/courses/${encodeURIComponent(result.courseCode)}`)
@@ -250,6 +252,12 @@ export default function StarterLibraryPage() {
                   {mod.pages.map((page) => (
                     <li key={page.title}>{page.title}</li>
                   ))}
+                  {mod.quiz ? (
+                    <li>
+                      {mod.quiz.title} ({mod.quiz.questionCount} {mod.quiz.questionCount === 1 ? 'question' : 'questions'},
+                      scored automatically)
+                    </li>
+                  ) : null}
                 </ul>
               </li>
             ))}
@@ -272,7 +280,7 @@ export default function StarterLibraryPage() {
           if (!working) setPending(null)
         }}
         title={pending?.kind === 'generate' ? 'Generate a starter course' : 'Use this course'}
-        description="This copies an editable course into your account. You can assign it to a learner now."
+        description="This copies an editable course into your account. You can assign it to your learners now."
         closeLabel="Close"
         footer={
           <Button
@@ -280,7 +288,7 @@ export default function StarterLibraryPage() {
             loading={working}
             onClick={() => {
               if (!pending) return
-              void runCopy(pending, learnerId)
+              void runCopy(pending, learnerIds)
             }}
           >
             {pending?.kind === 'generate' ? 'Generate course' : 'Copy course'}
@@ -288,20 +296,23 @@ export default function StarterLibraryPage() {
         }
       >
         {learners.length > 0 ? (
-          <RadioGroup
-            name="starter-learner"
-            value={learnerId}
-            onChange={setLearnerId}
-            legend="Assign to a learner"
-          >
-            <Radio value="" label="Not yet" />
-            {learners.map((learner) => (
-              <Radio key={learner.id} value={learner.id} label={learner.displayName} />
-            ))}
-          </RadioGroup>
+          <>
+            <MultiSelectChecklist
+              legend="Assign to learners (optional)"
+              items={learners.map((learner) => ({
+                id: learner.id,
+                label: learner.displayName,
+                description: learner.gradeLevel ? `Grade ${learner.gradeLevel}` : undefined,
+              }))}
+              selected={learnerIds}
+              onChange={setLearnerIds}
+              disabled={working}
+            />
+            <p className="mt-2 text-xs text-fg-muted">Leave all unticked to assign later.</p>
+          </>
         ) : (
           <p className="text-sm text-fg-muted">
-            No managed learners yet. You can add one later and enroll them from the course.
+            No learners yet. You can add one later and assign the course from the Learners page.
           </p>
         )}
       </Dialog>

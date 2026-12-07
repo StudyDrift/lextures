@@ -72,12 +72,16 @@ test('Parent portal: PATCH notification-prefs unauthenticated returns 401', asyn
 // Non-parent student 403 checks
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('Parent portal: regular student gets 403 on parent children endpoint', async () => {
+// The children listing only returns the caller's own linked learners, so a standard account with
+// no links gets an empty list (a new family lands on parent home before adding a child).
+test('Parent portal: standard account with no links gets empty children list', async () => {
   const { access_token } = await apiSignup({ email: uniqueEmail('stu'), password: PASSWORD })
   const res = await fetch(`${API_BASE}/api/v1/parent/children`, {
     headers: { Authorization: `Bearer ${access_token}` },
   })
-  expect(res.status).toBe(403)
+  expect(res.status).toBe(200)
+  const body = (await res.json()) as { children: unknown[] }
+  expect(body.children).toEqual([])
 })
 
 test('Parent portal: regular student gets 403 on notification-prefs endpoint', async () => {

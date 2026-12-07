@@ -46,6 +46,8 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
       disabled={disabled}
       className={cx(
         'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-transparent transition-colors',
+        /* M6: 44px-tall hit area on touch without changing the visual track. */
+        "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:content-['']",
         focusRingClass,
         isOn ? 'bg-accent-solid' : 'bg-surface-sunken',
         disabled && 'cursor-not-allowed opacity-50',

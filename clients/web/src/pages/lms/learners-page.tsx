@@ -3,10 +3,12 @@ import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Plus, UserRound } from 'lucide-react'
 import { ConfirmDialog } from '../../components/confirm-dialog'
+import { AssignCoursesDialog } from '../../components/enrollment/assign-courses-dialog'
 import { FamilyDevicePanel } from '../../components/family-sign-in/family-device-panel'
 import { LearnerSignInDialog } from '../../components/family-sign-in/learner-sign-in-dialog'
 import { Badge, Button, Callout, Checkbox, Field, InlineAlert, Input, Radio, RadioGroup } from '../../components/ui'
 import { usePlatformFeatures } from '../../context/platform-features-context'
+import { refreshManagedLearners } from '../../hooks/use-family-account'
 import { gradeLevelSuggestsUnder13 } from '../../lib/grade-level-age'
 import {
   MANAGED_LEARNER_CONSENT_NOTICE,
@@ -16,7 +18,6 @@ import {
   createDependent,
   deleteDependent,
   listDependentCourses,
-  listDependents,
   startLearnAs,
   type DependentCourseEnrollment,
   type ManagedDependent,
@@ -87,12 +88,14 @@ export default function LearnersPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [removeTarget, setRemoveTarget] = useState<ManagedDependent | null>(null)
   const [signInTarget, setSignInTarget] = useState<ManagedDependent | null>(null)
+  const [assignTarget, setAssignTarget] = useState<ManagedDependent | null>(null)
 
   const reload = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [nextDeps, nextCourses] = await Promise.all([listDependents(), listDependentCourses()])
+      // Shared with the sidebar and family hooks so adding a first child switches to family navigation.
+      const [nextDeps, nextCourses] = await Promise.all([refreshManagedLearners(), listDependentCourses()])
       setDeps(nextDeps)
       setCourses(nextCourses)
     } catch (e) {
@@ -314,7 +317,7 @@ export default function LearnersPage() {
           <p className="text-sm text-fg-muted">Loading…</p>
         ) : deps.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border-default px-4 py-8 text-center text-sm text-fg-muted">
-            No learners yet. Add a child above, then enroll them from a course&apos;s Enrollments page.
+            No learners yet. Add a child above, then use Assign courses to give them their courses.
           </p>
         ) : (
           <ul className="divide-y divide-border-default overflow-hidden rounded-2xl border border-border-default bg-surface-raised">
@@ -341,6 +344,15 @@ export default function LearnersPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={busyId === d.id}
+                    onClick={() => setAssignTarget(d)}
+                  >
+                    Assign courses…
+                  </Button>
                   <Button
                     type="button"
                     variant="secondary"
@@ -375,7 +387,7 @@ export default function LearnersPage() {
           </ul>
         )}
         <p className="text-xs text-fg-muted">
-          Tip: open a course → Enrollments → Add enrollment → Managed learners to enroll without an email.{' '}
+          Tip: use Assign courses on a learner, or Assign to learners on a course page. No email is needed.{' '}
           <Link to="/courses" className="text-accent-fg hover:underline">
             Browse courses
           </Link>
@@ -383,6 +395,15 @@ export default function LearnersPage() {
       </section>
 
       <FamilyDevicePanel />
+
+      <AssignCoursesDialog
+        learner={assignTarget}
+        enrolledCourseCodes={
+          assignTarget ? courses.filter((c) => c.dependentId === assignTarget.id).map((c) => c.courseCode) : []
+        }
+        onClose={() => setAssignTarget(null)}
+        onAssigned={() => void reload()}
+      />
 
       <LearnerSignInDialog
         learner={signInTarget}

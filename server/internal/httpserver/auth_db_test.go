@@ -12,12 +12,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	serverdata "github.com/lextures/lextures/server"
 	"github.com/lextures/lextures/server/internal/auth"
 	"github.com/lextures/lextures/server/internal/auth/hibp"
 	"github.com/lextures/lextures/server/internal/config"
 	"github.com/lextures/lextures/server/internal/db"
 	"github.com/lextures/lextures/server/internal/migrate"
+	"github.com/lextures/lextures/server/internal/repos/legalack"
 	"github.com/lextures/lextures/server/internal/service/authservice"
 )
 
@@ -54,6 +56,19 @@ func TestAuthRoutes_Pg(t *testing.T) {
 	h.ServeHTTP(rr, r)
 	if rr.Code != 200 {
 		t.Fatalf("signup: %d %s", rr.Code, rr.Body.String())
+	}
+	// Agreeing at signup records the current Terms and Privacy Policy, so a new account does not
+	// see the "policy updated" banner (DESIGN_TODO C3).
+	var signupRes authservice.AuthResponse
+	if err := json.Unmarshal(rr.Body.Bytes(), &signupRes); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := legalack.Pending(ctx, pool, uuid.MustParse(signupRes.User.ID), currentLegalVersions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pending) != 0 {
+		t.Fatalf("new account has pending legal documents: %+v", pending)
 	}
 	rr = httptest.NewRecorder()
 	body2, _ := json.Marshal(map[string]string{"email": email, "password": pass})

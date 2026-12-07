@@ -68,7 +68,7 @@ export function GradeHistoryPanel({
         {title}
       </h3>
       <p className="mt-0.5 text-xs text-fg-subtle">
-        Who changed the score, when, and (if your instructor provided one) why. Older backfill rows
+        Who changed the score, when, and (if your teacher gave one) why. Older backfill rows
         may not show a grader.
       </p>
       <ul

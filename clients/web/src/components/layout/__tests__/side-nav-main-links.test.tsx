@@ -308,4 +308,85 @@ describe('SideNavMainLinks', () => {
     expect(screen.queryByRole('link', { name: /^admin console$/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^system settings$/i })).not.toBeInTheDocument()
   })
+
+  it('gives a child a short sidebar with no marketplace, purchases or notebooks (C4)', () => {
+    const payload = btoa(JSON.stringify({ typ: 'managed_learner', sub: 'kid' }))
+      .replace(/=+$/, '')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+    setImpersonationToken(`h.${payload}.s`)
+    platformFeaturesMock.mockReturnValue({
+      accommodationsEngineEnabled: false,
+      ffEportfolio: true,
+      ragNotebookEnabled: true,
+      ffCourseMarketplace: true,
+      ffMarketingContent: false,
+    })
+
+    render(
+      <MemoryRouter>
+        <ShellNavProvider>
+          <SideNavMainLinks />
+        </ShellNavProvider>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: /^home$/i })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: /^my courses$/i })).toHaveAttribute('href', '/courses')
+    for (const name of [/^marketplace$/i, /^my purchases$/i, /^todos$/i, /^global notebook$/i, /^reports$/i]) {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument()
+    }
+  })
+
+  it('gives a family account Family, Learners, Courses, Records and Messages (M1)', () => {
+    localStorage.setItem('studydrift_account_type', 'parent')
+    allowsMock.mockImplementation(() => false)
+    platformFeaturesMock.mockReturnValue({
+      accommodationsEngineEnabled: false,
+      ffEportfolio: false,
+      ragNotebookEnabled: true,
+      ffCourseMarketplace: true,
+      ffMarketingContent: false,
+      ffHomeschoolManagedLearners: true,
+    })
+
+    render(
+      <MemoryRouter>
+        <ShellNavProvider>
+          <SideNavMainLinks />
+        </ShellNavProvider>
+      </MemoryRouter>,
+    )
+    localStorage.removeItem('studydrift_account_type')
+
+    expect(screen.getByRole('link', { name: /^family$/i })).toHaveAttribute('href', '/parent')
+    expect(screen.getByRole('link', { name: /^learners$/i })).toHaveAttribute('href', '/learners')
+    expect(screen.getByRole('link', { name: /^courses$/i })).toHaveAttribute('href', '/courses')
+    expect(screen.getByRole('link', { name: /^records$/i })).toHaveAttribute('href', '/parent/records')
+    expect(screen.getByRole('link', { name: /^messages$/i })).toHaveAttribute('href', '/parent/messages')
+    for (const name of [/^todos$/i, /^review practice$/i, /^global notebook$/i, /^my notebooks$/i, /^my purchases$/i]) {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument()
+    }
+  })
+
+  it('does not put My purchases alone under a "Records" heading', () => {
+    platformFeaturesMock.mockReturnValue({
+      accommodationsEngineEnabled: false,
+      ffEportfolio: false,
+      ragNotebookEnabled: true,
+      ffCourseMarketplace: true,
+      ffMarketingContent: false,
+    })
+
+    render(
+      <MemoryRouter>
+        <ShellNavProvider>
+          <SideNavMainLinks />
+        </ShellNavProvider>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: /^my purchases$/i })).toBeInTheDocument()
+    expect(screen.queryByText('Records')).not.toBeInTheDocument()
+  })
 })

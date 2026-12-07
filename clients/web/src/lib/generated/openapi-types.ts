@@ -15784,6 +15784,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parent/students/{sid}/records/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transcript preview: courses, parent-set credits, suggested credits from logged hours, and grades (C8) */
+        get: operations["getParentStudentTranscript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/students/{sid}/records/transcript/credits/{courseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or clear (null) the credits a course carries on the learner's transcript (C8) */
+        put: operations["setParentStudentTranscriptCredits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parent/students/{sid}/records/transcript.pdf": {
         parameters: {
             query?: never;
@@ -15791,7 +15825,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Year-end transcript PDF with family school name and signature line (#774) */
+        /** Year-end transcript PDF with family school name, grading scale, and signature line (#774). 409 SCHOOL_NAME_REQUIRED until a homeschool name is saved. */
         get: operations["exportParentStudentTranscriptPDF"];
         put?: never;
         post?: never;
@@ -19008,6 +19042,46 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a new password against the password policy and known breaches without creating anything (M7)
+         * @description Anonymous and rate-limited per IP in its own bucket. Applies local policy, then a Have I Been Pwned k-anonymity check. The password is never logged or stored.
+         */
+        post: operations["checkPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dependents/sessions/current/exit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave a Learn-as session and restore the parent account (C5)
+         * @description Called with the managed-learner (Learn-as) bearer token. Verifies the parent's password, ends the Learn-as session and returns a fresh parent session (same body as POST /api/v1/auth/login). Password attempts are rate-limited per parent.
+         */
+        post: operations["exitLearnAsToParent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -23102,6 +23176,92 @@ export interface operations {
             };
         };
     };
+    getParentStudentTranscript: {
+        parameters: {
+            query?: {
+                /** @description e.g. 2025-2026 */
+                schoolYear?: string;
+            };
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transcript preview JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Parent link required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setParentStudentTranscriptCredits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description credits out of range */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Parent link required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Learner is not enrolled in this course */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     exportParentStudentTranscriptPDF: {
         parameters: {
             query?: {
@@ -23811,6 +23971,120 @@ export interface operations {
             };
             /** @description Learner is not a managed learner */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Check result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description True when the password meets local policy and is not in the breach list */
+                        ok: boolean;
+                        breached: boolean;
+                        /** @description False when the breach service could not be reached (fail open) */
+                        breachCheckAvailable: boolean;
+                        violations: string[];
+                        detail?: string;
+                    };
+                };
+            };
+            /** @description A password is required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exitLearnAsToParent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Parent session: access token, refresh token, expires_in, user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Learn-as session missing, invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not in a Learn-as session, or the password didn't match */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Managed learners are disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many password attempts */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

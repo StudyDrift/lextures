@@ -3,7 +3,7 @@
  *
  * Checklist coverage (docs/e2e.md):
  *   [x] Dashboard loads after login with "My Courses" section visible
- *   [x] Intro course onboarding shown for fresh users (auto-enrolled in C-WLCOME)
+ *   [x] Family setup shown for fresh users; after skipping, intro course onboarding (C-WLCOME)
  */
 import { test, expect } from '../fixtures/test.js'
 import { mainNav } from '../fixtures/test.js'
@@ -26,8 +26,13 @@ test.describe('Dashboard', () => {
     await expect(dashboardMain.getByRole('link', { name: /all courses/i })).toBeVisible()
   })
 
-  test('shows intro course onboarding for a fresh user', async ({ authedPage: page }) => {
+  test('shows family setup first, then the intro course, for a fresh user', async ({ authedPage: page }) => {
     await expect(page).toHaveURL('/')
+    // A new full account gets the family setup in place of the first-run dashboard (C1).
+    const setup = page.getByTestId('family-setup')
+    await expect(setup).toBeVisible({ timeout: 30000 })
+    await expect(setup.getByRole('link', { name: /add a child/i })).toBeVisible()
+    await setup.getByRole('button', { name: /skip for now/i }).click()
     // New users are auto-enrolled in the platform intro course when intro_course_enabled is on.
     await expect(page.getByRole('region', { name: /intro course onboarding/i })).toBeVisible({
       timeout: 30000,

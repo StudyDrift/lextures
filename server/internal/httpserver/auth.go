@@ -103,6 +103,10 @@ func (d Deps) handleSignup() http.HandlerFunc {
 			writeAuthErr(w, err)
 			return
 		}
+		// The signup form states that creating an account accepts the current Terms and
+		// Privacy Policy, so record that here; otherwise every new account immediately sees
+		// the "policy updated" banner (DESIGN_TODO C3).
+		d.recordSignupLegalAcceptance(r.Context(), res.User.ID)
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(res)
 	}
@@ -619,6 +623,7 @@ func (d Deps) registerAuthRoutes(r chi.Router) {
 	r.Post("/api/v1/auth/mfa/setup/complete", d.handleMFASetupComplete())
 	r.Get("/api/v1/auth/password-policy", d.handleGetPublicPasswordPolicy())
 	r.Post("/api/v1/auth/signup", d.handleSignup())
+	r.Post(passwordCheckPath, d.handlePasswordCheck())
 	r.Post("/api/v1/auth/forgot-password", d.handleForgotPassword())
 	r.Post("/api/v1/auth/magic-link/request", d.handleMagicLinkRequest())
 	r.Get("/api/v1/auth/magic-link/consume", d.handleMagicLinkConsume())

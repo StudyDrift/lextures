@@ -56,7 +56,11 @@ describe('Starter library page', () => {
     getStarterCourse.mockResolvedValue({
       ...math,
       modules: [
-        { title: 'Equal groups', pages: [{ title: 'Start here', markdown: 'Count groups.' }] },
+        {
+          title: 'Equal groups',
+          pages: [{ title: 'Start here', markdown: 'Count groups.' }],
+          quiz: { title: 'Quick check', questionCount: 3 },
+        },
         { title: 'Fractions of a whole', pages: [{ title: 'Try it', markdown: 'Fold paper.' }] },
       ],
     })
@@ -83,14 +87,15 @@ describe('Starter library page', () => {
     await user.click(screen.getByRole('button', { name: 'View Multiplication and fractions' }))
     expect(await screen.findByRole('button', { name: 'Use this course' })).toBeInTheDocument()
     expect(screen.getByText('Start here')).toBeInTheDocument()
+    expect(screen.getByText(/Quick check \(3 questions/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Use this course' }))
-    expect(await screen.findByRole('radio', { name: 'Ada' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('radio', { name: 'Ada' }))
+    expect(await screen.findByRole('checkbox', { name: 'Ada' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ada' }))
     fireEvent.click(screen.getByRole('button', { name: 'Copy course' }))
 
     await waitFor(() => {
-      expect(copyStarterCourse).toHaveBeenCalledWith('math-3-5', 'learner-1')
+      expect(copyStarterCourse).toHaveBeenCalledWith('math-3-5', ['learner-1'])
     })
   })
 })

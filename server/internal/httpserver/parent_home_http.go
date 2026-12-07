@@ -220,7 +220,7 @@ func (d Deps) buildParentHomeChild(ctx context.Context, ln parentlinks.Link, now
 // handleParentHome is GET /api/v1/parent/home
 func (d Deps) handleParentHome() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		parentID, orgID, ok := d.requireParentViewer(w, r)
+		parentID, orgID, ok := d.requireParentListViewer(w, r)
 		if !ok {
 			return
 		}

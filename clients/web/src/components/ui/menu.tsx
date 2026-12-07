@@ -11,7 +11,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { menuPositionStyle, type MenuPlacement } from './menu-position'
-import { cx, focusRingClass } from './utils'
+import { cx, focusRingClass, touchRowClass } from './utils'
 
 export type { MenuPlacement }
 
@@ -224,6 +224,7 @@ export function Menu({
           disabled={item.disabled}
           className={cx(
             'flex w-full min-h-9 items-center whitespace-nowrap px-3 py-2 text-start text-sm font-medium outline-none',
+            touchRowClass,
             focusRingClass,
             i === activeIndex && 'bg-accent-surface text-accent-fg',
             item.danger ? 'text-danger-fg' : 'text-fg-default',

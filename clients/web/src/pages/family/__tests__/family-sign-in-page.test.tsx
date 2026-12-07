@@ -62,16 +62,16 @@ describe('FamilySignInPage', () => {
     expect(signInBody).toEqual({ deviceToken: 'secret', learnerId: 'kid-1', pin: '1234' })
   })
 
-  it('tells a learner without sign-in to ask a parent', async () => {
+  it('shows a learner without sign-in as "ask a parent", not a dead-end button', async () => {
     storeFamilyDevice({ id: 'dev-1', token: 'secret', label: 'Family device' })
     server.use(
       http.post(`${API}/api/v1/auth/family-device/learners`, () =>
         HttpResponse.json({ learners: [{ id: 'kid-2', displayName: 'Sam', signInMethod: 'none' }], pictureChoices: [] }),
       ),
     )
-    const user = userEvent.setup()
     renderPage()
-    await user.click(await screen.findByRole('button', { name: /Sam/ }))
-    expect(screen.getByText(/Ask a parent to set up your PIN/)).toBeInTheDocument()
+    expect(await screen.findByText('Ask a parent to set up sign-in')).toBeInTheDocument()
+    expect(screen.getByText('Sam')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Sam/ })).not.toBeInTheDocument()
   })
 })

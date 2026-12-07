@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { cx, focusRingClass } from './utils'
+import { cx, focusRingClass, touchTargetClass } from './utils'
 
 export type SegmentedOption<T extends string = string> = {
   value: T
@@ -79,6 +79,7 @@ export function SegmentedControl<T extends string = string>({
               tabIndex={selected ? 0 : -1}
               className={cx(
                 'min-h-6 min-w-6 rounded-[10px] px-3 font-semibold text-fg-muted',
+                touchTargetClass,
                 focusRingClass,
                 size === 'sm' ? 'py-1 text-xs' : 'py-1.5 text-sm',
                 selected && 'bg-surface-raised text-fg-default shadow-sm',

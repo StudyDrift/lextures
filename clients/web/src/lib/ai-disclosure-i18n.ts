@@ -9,7 +9,7 @@ export const AI_SETTINGS_PATH = `/settings/account#${AI_SETTINGS_ANCHOR_ID}`
 export const aiDisclosureI18n = {
   pageTitle: 'AI usage disclosure',
   pageIntro:
-    'Lextures uses third-party AI models (via providers your institution configures) to power optional features. This page describes which models are used, what data is sent, and how to opt out.',
+    'Lextures uses third-party AI models (through providers chosen by whoever runs this site) to power optional features. This page describes which models are used, what data is sent, and how to opt out.',
   optOutTitle: 'AI processing',
   optOutDescription:
     'When enabled, your course content and messages are not sent to external AI providers for tutoring, notebook answers, translations, or similar features. The AI tutor is hidden while this is on.',

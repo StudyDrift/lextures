@@ -295,7 +295,7 @@ export default function CourseAttendance() {
       description={
         isStaff
           ? 'Take roll call or run a self-report check-in for your class.'
-          : 'Check in when your instructor opens a self-report session.'
+          : 'Check in when your teacher opens a self-report session.'
       }
     >
       <div

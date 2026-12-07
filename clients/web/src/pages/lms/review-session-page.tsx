@@ -102,7 +102,7 @@ export default function ReviewSessionPage() {
         <div className="mt-8 rounded-2xl border border-border-default bg-surface-raised p-8 text-center dark:border-border-subtle dark:bg-surface-base">
           <p className="text-sm font-medium text-fg-default">You&apos;re caught up</p>
           <p className="mt-2 text-xs text-fg-muted">
-            When instructors enable SRS on a course and tag questions, due items appear here.
+            When your teacher turns on spaced review for a course and tags questions, items due for review appear here.
           </p>
         </div>
       )}

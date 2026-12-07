@@ -1,6 +1,10 @@
 import { type FormEvent, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { apiUrl } from '../../lib/api'
 import { readApiErrorMessage } from '../../lib/errors'
+import { Button, Field, Input } from '../ui'
+import { authErrorTextClass } from './auth-field-classes'
+import { validateEmail } from './auth-validation'
 
 type Props = {
   /** Optional app path to resume after sign-in (same-origin). */
@@ -10,9 +14,11 @@ type Props = {
 }
 
 export function MagicLinkRequestForm({ redirectTo, defaultEmail = '' }: Props) {
+  const { t } = useTranslation('auth')
   const [email, setEmail] = useState(defaultEmail)
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'sent'>('idle')
   const [message, setMessage] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
 
   // UX.5 FR-13: prefill from the password form so the user is not retyped.
   useEffect(() => {
@@ -20,8 +26,15 @@ export function MagicLinkRequestForm({ redirectTo, defaultEmail = '' }: Props) {
     if (defaultEmail) setEmail(defaultEmail)
   }, [defaultEmail, status])
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const emailKey = validateEmail(email)
+    if (emailKey) {
+      setEmailError(t(emailKey))
+      e.currentTarget.querySelector<HTMLInputElement>('#magic-link-email')?.focus()
+      return
+    }
+    setEmailError(null)
     setStatus('loading')
     setMessage(null)
     try {
@@ -63,39 +76,33 @@ export function MagicLinkRequestForm({ redirectTo, defaultEmail = '' }: Props) {
   }
 
   return (
-    <form className="space-y-4 border-t border-border-default pt-5" onSubmit={onSubmit}>
+    <form className="space-y-4 border-t border-border-default pt-5" onSubmit={onSubmit} noValidate>
       <p className="text-sm font-medium text-fg-default">Email me a magic link</p>
       <p className="text-xs text-fg-muted">We will email you a one-time link that signs you in without a password.</p>
-      <div>
-        <label htmlFor="magic-link-email" className="mb-1.5 block text-sm font-medium text-fg-muted">
-          Email for magic link
-        </label>
-        <input
+      <Field htmlFor="magic-link-email" label="Email for magic link" error={emailError ?? undefined}>
+        <Input
           id="magic-link-email"
           name="username"
           type="email"
           autoComplete="username"
-          aria-required="true"
-          required
+          aria-required
           spellCheck={false}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-xl border border-border-default bg-surface-raised px-3 py-2.5 text-fg-default outline-none ring-indigo-500/20 transition-[background-color,color,border-color] placeholder:text-fg-subtle focus:border-indigo-400 focus:ring-2"
+          onChange={(e) => {
+            setEmail(e.target.value)
+            if (emailError) setEmailError(null)
+          }}
           placeholder="you@example.com"
         />
-      </div>
+      </Field>
       {message && status === 'error' && (
-        <p className="text-sm text-rose-600" role="status">
+        <p className={authErrorTextClass} role="alert">
           {message}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={status === 'loading'}
-        className="flex w-full items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-800 shadow-sm transition-[background-color,color,border-color] hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Button type="submit" variant="secondary" loading={status === 'loading'} className="w-full py-2.5">
         {status === 'loading' ? 'Sending link…' : 'Send magic link'}
-      </button>
+      </Button>
     </form>
   )
 }

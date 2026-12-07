@@ -123,8 +123,30 @@ INSERT INTO analytics.engagement_events (user_id, course_id, event_type, value, 
 		return rr
 	}
 
-	if rr := get(otherRow.ID, emOther, "/api/v1/parent/home"); rr.Code != http.StatusForbidden {
-		t.Fatalf("unlinked user want 403 got %d %s", rr.Code, rr.Body.String())
+	// A family account with no learners yet gets an empty home, never another family's children (C2).
+	for _, p := range []string{"/api/v1/parent/home", "/api/v1/parent/children"} {
+		rr := get(otherRow.ID, emOther, p)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("unlinked user %s want 200 got %d %s", p, rr.Code, rr.Body.String())
+		}
+		var empty struct {
+			Children []json.RawMessage `json:"children"`
+		}
+		if err := json.NewDecoder(rr.Body).Decode(&empty); err != nil || len(empty.Children) != 0 {
+			t.Fatalf("unlinked user %s want empty children, got %v err=%v", p, empty.Children, err)
+		}
+	}
+	// A managed learner (child) account is still refused.
+	var kidEmail string
+	if err := pool.QueryRow(ctx, `SELECT email FROM "user".users WHERE id = $1`, kidID).Scan(&kidEmail); err != nil {
+		t.Fatalf("kid email: %v", err)
+	}
+	if rr := get(kidID.String(), kidEmail, "/api/v1/parent/home"); rr.Code != http.StatusForbidden {
+		t.Fatalf("managed learner want 403 got %d %s", rr.Code, rr.Body.String())
+	}
+	// Learner-specific parent endpoints still require a link.
+	if rr := get(otherRow.ID, emOther, "/api/v1/parent/students/"+kidID.String()+"/courses"); rr.Code != http.StatusForbidden {
+		t.Fatalf("unlinked student courses want 403 got %d %s", rr.Code, rr.Body.String())
 	}
 	// Existing parent APIs now work for a homeschool parent's managed learners.
 	if rr := get(parentRow.ID, em, "/api/v1/parent/children"); rr.Code != http.StatusOK {

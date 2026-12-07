@@ -497,7 +497,7 @@ export default function CourseOfficeHoursPage() {
   const bookedSlots = slots.filter((s) => s.status === 'booked')
 
   return (
-    <LmsPage title="Office Hours" description="Book a 1-on-1 appointment with your instructor.">
+    <LmsPage title="Office Hours" description="Book a 1-on-1 appointment with your teacher.">
       <div data-focus-anchor="office.hours.slots">
       {/* Header */}
       <div className="mb-4 flex items-center justify-end">

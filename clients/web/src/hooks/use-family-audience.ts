@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
-import { usePlatformFeatures } from '../context/platform-features-context'
+import { useEffect, useMemo, useState } from 'react'
 import { getAccountType } from '../lib/auth'
 import { isHomeschoolOrK12Audience } from '../lib/family-audience'
 import { fetchOrgType, type CoursePublic, type OrgType } from '../lib/courses-api'
-import { listDependents } from '../lib/managed-learners-api'
+import { useManagedLearners } from './use-family-account'
 
 export function useFamilyAudience(course: CoursePublic | null | undefined): boolean {
   const [orgType, setOrgType] = useState<OrgType | null>(null)
@@ -47,29 +46,12 @@ export function useFamilyProgressAudience(
   rosterUserIds: readonly string[],
 ): boolean {
   const courseFamily = useFamilyAudience(course)
-  const { ffHomeschoolManagedLearners, loading } = usePlatformFeatures()
-  const [managedOnRoster, setManagedOnRoster] = useState(false)
-  const rosterKey = rosterUserIds.join('\n')
-
-  useEffect(() => {
-    if (loading || !ffHomeschoolManagedLearners || rosterKey === '') {
-      setManagedOnRoster(false)
-      return
-    }
-    let cancelled = false
-    void listDependents()
-      .then((deps) => {
-        if (cancelled) return
-        const ids = new Set(deps.map((d) => d.id))
-        setManagedOnRoster(rosterKey.split('\n').some((id) => ids.has(id)))
-      })
-      .catch(() => {
-        if (!cancelled) setManagedOnRoster(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [ffHomeschoolManagedLearners, loading, rosterKey])
+  const { learners } = useManagedLearners()
+  const managedOnRoster = useMemo(() => {
+    if (learners.length === 0 || rosterUserIds.length === 0) return false
+    const ids = new Set(learners.map((d) => d.id))
+    return rosterUserIds.some((id) => ids.has(id))
+  }, [learners, rosterUserIds])
 
   return courseFamily || managedOnRoster
 }

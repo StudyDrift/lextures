@@ -18,13 +18,13 @@ const (
 
 // HoursLogPDFInput drives the attendance/hours log PDF.
 type HoursLogPDFInput struct {
-	SchoolName   string
-	StudentName  string
-	SchoolYear   string
-	From         string
-	To           string
-	GeneratedAt  time.Time
-	Log          HoursLog
+	SchoolName  string
+	StudentName string
+	SchoolYear  string
+	From        string
+	To          string
+	GeneratedAt time.Time // printed in its own location: pass it in the family's time zone
+	Log         HoursLog
 }
 
 // BuildHoursLogPDF renders the daily hours log.
@@ -54,7 +54,7 @@ func BuildHoursLogPDF(in HoursLogPDFInput) ([]byte, error) {
 	}
 	pdf.CellFormat(contentW, 5, tr(fmt.Sprintf("Range: %s – %s", in.From, in.To)), "", 1, "L", false, 0, "")
 	pdf.SetFont("Helvetica", "I", 9)
-	pdf.CellFormat(contentW, 5, tr("Generated "+when.UTC().Format("Jan 2, 2006")), "", 1, "L", false, 0, "")
+	pdf.CellFormat(contentW, 5, tr("Generated "+when.Format("Jan 2, 2006")), "", 1, "L", false, 0, "")
 	pdf.Ln(2)
 
 	colW := []float64{28, 55, 22, 28, contentW - 28 - 55 - 22 - 28}
@@ -114,13 +114,25 @@ func BuildHoursLogPDF(in HoursLogPDFInput) ([]byte, error) {
 type TranscriptPDFInput struct {
 	SchoolName  string
 	StudentName string
+	// GradeLevel is the learner's stored grade level, printed when set.
+	GradeLevel  string
 	SchoolYear  string
 	GeneratedAt time.Time
-	Courses     []homeschoolrecords.TranscriptCourse
+	// Location is the family's time zone for the generated date (UTC when nil).
+	Location *time.Location
+	Courses  []homeschoolrecords.TranscriptCourse
 }
 
-// BuildTranscriptPDF renders courses, grades, and credits with a signature line.
-// Layout follows the Standards gradebook mastery transcript style (gofpdf Letter).
+// formatTranscriptCredits prints a credit value, or a blank when the parent has not set one.
+func formatTranscriptCredits(c *float64) string {
+	if c == nil {
+		return ""
+	}
+	return fmt.Sprintf("%.2f", *c)
+}
+
+// BuildTranscriptPDF renders courses, grades, and credits with a legend, grading scale,
+// and signature line. Internal course codes are not printed.
 func BuildTranscriptPDF(in TranscriptPDFInput) ([]byte, error) {
 	pdf := gofpdf.New("P", "mm", "Letter", "")
 	pdf.SetMargins(pdfMargin, pdfMargin, pdfMargin)
@@ -129,6 +141,10 @@ func BuildTranscriptPDF(in TranscriptPDFInput) ([]byte, error) {
 	when := in.GeneratedAt
 	if when.IsZero() {
 		when = time.Now().UTC()
+	}
+	loc := in.Location
+	if loc == nil {
+		loc = time.UTC
 	}
 
 	pdf.AddPage()
@@ -139,21 +155,28 @@ func BuildTranscriptPDF(in TranscriptPDFInput) ([]byte, error) {
 	pdf.SetFont("Helvetica", "B", 16)
 	pdf.CellFormat(contentW, 8, tr(school), "", 1, "C", false, 0, "")
 	pdf.SetFont("Helvetica", "B", 13)
-	pdf.CellFormat(contentW, 7, tr("Official Homeschool Transcript"), "", 1, "C", false, 0, "")
+	pdf.CellFormat(contentW, 7, tr("Homeschool Transcript"), "", 1, "C", false, 0, "")
+	pdf.Ln(2)
+
+	pdf.SetFont("Helvetica", "B", 10)
+	pdf.CellFormat(contentW, 6, tr("Student information"), "", 1, "L", false, 0, "")
 	pdf.SetFont("Helvetica", "", 10)
-	pdf.CellFormat(contentW, 5, tr("Student: "+strings.TrimSpace(in.StudentName)), "", 1, "L", false, 0, "")
+	pdf.CellFormat(contentW, 5, tr("Name: "+strings.TrimSpace(in.StudentName)), "", 1, "L", false, 0, "")
+	if g := strings.TrimSpace(in.GradeLevel); g != "" {
+		pdf.CellFormat(contentW, 5, tr("Grade level: "+g), "", 1, "L", false, 0, "")
+	}
 	if strings.TrimSpace(in.SchoolYear) != "" {
 		pdf.CellFormat(contentW, 5, tr("School year: "+in.SchoolYear), "", 1, "L", false, 0, "")
 	}
 	pdf.SetFont("Helvetica", "I", 9)
-	pdf.CellFormat(contentW, 5, tr("Generated "+when.UTC().Format("Jan 2, 2006")), "", 1, "L", false, 0, "")
+	pdf.CellFormat(contentW, 5, tr("Generated "+when.In(loc).Format("Jan 2, 2006")), "", 1, "L", false, 0, "")
 	pdf.Ln(3)
 
-	colW := []float64{28, 90, 22, 22, contentW - 28 - 90 - 22 - 22}
+	colW := []float64{100, 25, 25, contentW - 100 - 25 - 25}
 	drawHeader := func() {
 		pdf.SetFont("Helvetica", "B", 9)
 		pdf.SetFillColor(230, 230, 230)
-		for i, h := range []string{"Code", "Course", "Credits", "Grade", "Term"} {
+		for i, h := range []string{"Course", "Credits", "Grade", "Term"} {
 			pdf.CellFormat(colW[i], 7, tr(h), "1", 0, "L", true, 0, "")
 		}
 		pdf.Ln(-1)
@@ -161,12 +184,18 @@ func BuildTranscriptPDF(in TranscriptPDFInput) ([]byte, error) {
 	drawHeader()
 	pdf.SetFont("Helvetica", "", 8)
 	var creditSum float64
+	hasIP := false
 	if len(in.Courses) == 0 {
 		pdf.CellFormat(contentW, 8, tr("No courses on record for this school year."), "1", 1, "L", false, 0, "")
 	}
 	for _, c := range in.Courses {
-		creditSum += c.Credits
-		vals := []string{c.CourseCode, c.Title, fmt.Sprintf("%.2f", c.Credits), c.FinalGrade, c.TermLabel}
+		if c.Credits != nil {
+			creditSum += *c.Credits
+		}
+		if c.FinalGrade == homeschoolrecords.InProgressGrade {
+			hasIP = true
+		}
+		vals := []string{c.Title, formatTranscriptCredits(c.Credits), c.FinalGrade, c.TermLabel}
 		h := rowHeight(pdf, tr, colW, vals, 4.0, 7)
 		if pdf.GetY()+h > 230 {
 			pdf.AddPage()
@@ -187,7 +216,25 @@ func BuildTranscriptPDF(in TranscriptPDFInput) ([]byte, error) {
 	pdf.Ln(3)
 	pdf.SetFont("Helvetica", "B", 10)
 	pdf.CellFormat(contentW, 6, tr(fmt.Sprintf("Total credits: %.2f", creditSum)), "", 1, "L", false, 0, "")
-	pdf.Ln(12)
+
+	pdf.Ln(2)
+	pdf.SetFont("Helvetica", "B", 9)
+	pdf.CellFormat(contentW, 5, tr("Grading scale"), "", 1, "L", false, 0, "")
+	pdf.SetFont("Helvetica", "", 8)
+	scaleW := []float64{20, 30, 25}
+	for _, row := range TranscriptGradingScale {
+		pdf.CellFormat(scaleW[0], 4.5, tr(row.Letter), "", 0, "L", false, 0, "")
+		pdf.CellFormat(scaleW[1], 4.5, tr(row.Range), "", 0, "L", false, 0, "")
+		pdf.CellFormat(scaleW[2], 4.5, tr(row.Points+" points"), "", 1, "L", false, 0, "")
+	}
+	pdf.Ln(1)
+	legend := "Percent grades are the course grade to date. One credit is about 120 hours of instruction."
+	if hasIP {
+		legend = "IP = In progress (no grade yet). " + legend
+	}
+	pdf.MultiCell(contentW, 4.5, tr(legend), "", "L", false)
+
+	pdf.Ln(10)
 	pdf.SetFont("Helvetica", "", 10)
 	pdf.CellFormat(contentW*0.55, 6, tr("Parent / guardian signature:"), "", 0, "L", false, 0, "")
 	pdf.CellFormat(contentW*0.45, 6, "______________________________", "", 1, "L", false, 0, "")
@@ -210,7 +257,7 @@ type PortfolioPDFInput struct {
 	SchoolName  string
 	StudentName string
 	SchoolYear  string
-	GeneratedAt time.Time
+	GeneratedAt time.Time // printed in its own location: pass it in the family's time zone
 	Samples     []homeschoolrecords.SubmissionSample
 	HoursTotals []SubjectTotal
 	TotalHours  float64
@@ -242,7 +289,7 @@ func BuildPortfolioPDF(in PortfolioPDFInput) ([]byte, error) {
 		pdf.CellFormat(contentW, 5, tr("School year: "+in.SchoolYear), "", 1, "L", false, 0, "")
 	}
 	pdf.SetFont("Helvetica", "I", 9)
-	pdf.CellFormat(contentW, 5, tr("Generated "+when.UTC().Format("Jan 2, 2006")), "", 1, "L", false, 0, "")
+	pdf.CellFormat(contentW, 5, tr("Generated "+when.Format("Jan 2, 2006")), "", 1, "L", false, 0, "")
 	pdf.Ln(3)
 
 	pdf.SetFont("Helvetica", "B", 11)

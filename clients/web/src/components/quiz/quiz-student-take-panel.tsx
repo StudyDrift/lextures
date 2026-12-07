@@ -1127,7 +1127,7 @@ export function QuizStudentTakePanel({
                   : 'Answer each question, then submit. Your score is recorded for this course.'}
               </p>
               <Callout tone="warning">
-                Leaving this tab or switching apps during the quiz is logged for your instructor. If you
+                Leaving this tab or switching apps during the quiz is logged for your teacher. If you
                 navigate away, your attempt will be submitted automatically.
               </Callout>
               {advanced.requiresQuizAccessCode ? (
@@ -2053,7 +2053,7 @@ function StaticTakeBody({
             aria-label="Hints and worked example"
           >
             <p className="text-xs text-fg-muted">
-              Using hints may reduce your score if your instructor configured per-hint penalties.
+              Using hints may reduce your score if your teacher set a penalty for each hint.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button

@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   DndContext,
   DragOverlay,
@@ -178,11 +178,11 @@ function structureIdsUnder(items: readonly { id: string; parentId: string | null
 
 /** Quiet icon-only controls — min 24×24 CSS px (WCAG 2.2 SC 2.5.8 / UX.5 FR-1). */
 const iconGhost =
-  'inline-flex min-h-6 min-w-6 items-center justify-center rounded-md p-1.5 text-fg-muted transition-[background-color,color,border-color] hover:bg-slate-200/45 hover:text-fg-default disabled:cursor-not-allowed disabled:opacity-50 dark:text-fg-muted dark:hover:bg-neutral-700/35 dark:hover:text-fg-default'
+  'inline-flex min-h-6 min-w-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-md p-1.5 text-fg-muted transition-[background-color,color,border-color] hover:bg-slate-200/45 hover:text-fg-default disabled:cursor-not-allowed disabled:opacity-50 dark:text-fg-muted dark:hover:bg-neutral-700/35 dark:hover:text-fg-default'
 const iconGhostPublished =
-  'inline-flex min-h-6 min-w-6 items-center justify-center rounded-md p-1.5 text-accent-fg transition-[background-color,color,border-color] hover:bg-indigo-50/90 hover:text-accent-fg disabled:cursor-not-allowed disabled:opacity-50 dark:text-indigo-400 dark:hover:bg-indigo-950/45 dark:hover:text-indigo-300'
+  'inline-flex min-h-6 min-w-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-md p-1.5 text-accent-fg transition-[background-color,color,border-color] hover:bg-indigo-50/90 hover:text-accent-fg disabled:cursor-not-allowed disabled:opacity-50 dark:text-indigo-400 dark:hover:bg-indigo-950/45 dark:hover:text-indigo-300'
 const iconGhostDraft =
-  'inline-flex min-h-6 min-w-6 items-center justify-center rounded-md p-1.5 text-fg-subtle transition-[background-color,color,border-color] hover:bg-slate-200/45 hover:text-fg-muted disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-neutral-700/35 dark:hover:text-fg-muted'
+  'inline-flex min-h-6 min-w-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-md p-1.5 text-fg-subtle transition-[background-color,color,border-color] hover:bg-slate-200/45 hover:text-fg-muted disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-neutral-700/35 dark:hover:text-fg-muted'
 
 function sortableDragStyle(
   transform: Transform | null,
@@ -407,7 +407,7 @@ function ChildRowContent({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 to={`/courses/${encodeURIComponent(courseCode)}/modules/content/${encodeURIComponent(child.id)}`}
-                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 {child.title}
               </Link>
@@ -415,7 +415,6 @@ function ChildRowContent({
             </div>
             {meta ? <p className={moduleChildMetaLineClasses}>{meta}</p> : null}
             {studentFooter}
-            {gatingFooter}
             {gatingFooter}
           </div>
         </div>
@@ -431,7 +430,7 @@ function ChildRowContent({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 to={`/courses/${encodeURIComponent(courseCode)}/modules/assignment/${encodeURIComponent(child.id)}`}
-                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 {child.title}
               </Link>
@@ -462,7 +461,7 @@ function ChildRowContent({
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 to={`/courses/${encodeURIComponent(courseCode)}/modules/quiz/${encodeURIComponent(child.id)}`}
-                className="min-w-0 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="min-w-0 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
                 aria-label={
                   child.isAdaptive ? `${child.title} (adaptive quiz)` : undefined
                 }
@@ -496,14 +495,14 @@ function ChildRowContent({
                   href={child.externalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                  className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
                 >
                   {child.title}
                 </a>
               ) : (
                 <Link
                   to={`/courses/${encodeURIComponent(courseCode)}/modules/external-link/${encodeURIComponent(child.id)}`}
-                  className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                  className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
                 >
                   {child.title}
                 </Link>
@@ -527,7 +526,7 @@ function ChildRowContent({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 to={`/courses/${encodeURIComponent(courseCode)}/modules/lti/${encodeURIComponent(child.id)}`}
-                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 {child.title}
               </Link>
@@ -550,7 +549,7 @@ function ChildRowContent({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 to={`/courses/${encodeURIComponent(courseCode)}/modules/h5p/${encodeURIComponent(child.id)}`}
-                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 {child.title}
               </Link>
@@ -573,7 +572,7 @@ function ChildRowContent({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 to={`/courses/${encodeURIComponent(courseCode)}/modules/scorm/${encodeURIComponent(child.id)}`}
-                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 {child.title}
               </Link>
@@ -596,7 +595,7 @@ function ChildRowContent({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 to={`/courses/${encodeURIComponent(courseCode)}/modules/vibe-activity/${encodeURIComponent(child.id)}`}
-                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 {child.title}
               </Link>
@@ -619,7 +618,7 @@ function ChildRowContent({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 to={`/courses/${encodeURIComponent(courseCode)}/modules/library-resource/${encodeURIComponent(child.id)}`}
-                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 {child.title}
               </Link>
@@ -642,7 +641,7 @@ function ChildRowContent({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 to={`/courses/${encodeURIComponent(courseCode)}/modules/textbook-resource/${encodeURIComponent(child.id)}`}
-                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="min-w-0 flex-1 text-base font-semibold leading-snug tracking-tight text-accent-fg pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 {child.title}
               </Link>
@@ -885,7 +884,7 @@ function SortableChildRow({
           {(!disabled || dragHandlesVisible || isDragging) && (
             <button
               type="button"
-              className={`flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-fg-subtle shadow-none transition-[opacity,background-color,color,border-color] hover:text-fg-muted active:cursor-grabbing focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:h-9 sm:w-9 dark:hover:text-fg-muted ${ gripAlwaysOn ? 'opacity-100' : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto' }`}
+              className={`flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-fg-subtle shadow-none transition-[opacity,background-color,color,border-color] hover:text-fg-muted active:cursor-grabbing focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:h-9 sm:w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 dark:hover:text-fg-muted ${ gripAlwaysOn ? 'opacity-100' : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto' }`}
               aria-label="Drag to reorder or move item to another module"
               {...listeners}
               {...attributes}
@@ -1035,7 +1034,7 @@ function ModuleCardBody({
                 onClick={onToggleCollapsed}
                 aria-expanded={!collapsed}
                 aria-controls={moduleItemsRegionId}
-                className="w-full min-w-0 rounded-xl px-1 py-0.5 text-start transition-[background-color,color,border-color] hover:bg-slate-200/40 dark:hover:bg-neutral-700/50"
+                className="w-full min-w-0 rounded-xl px-1 py-0.5 text-start pointer-coarse:min-h-11 transition-[background-color,color,border-color] hover:bg-slate-200/40 dark:hover:bg-neutral-700/50"
               >
                 <span className="flex items-start gap-2">
                   <span
@@ -1056,15 +1055,9 @@ function ModuleCardBody({
                       </span>
                       <BlueprintLockIcon locked={item.blueprintLocked} />
                     </span>
-                    {!collapsed ? (
-                      <span className="mt-1 block text-xs font-normal text-fg-muted">
-                        Course activities and items can be grouped under this module.
-                      </span>
-                    ) : (
-                      <span className="mt-1 block text-xs font-normal text-fg-muted">
-                        {children.length} {children.length === 1 ? 'item' : 'items'}
-                      </span>
-                    )}
+                    <span className="mt-1 block text-xs font-normal text-fg-muted">
+                      {children.length} {children.length === 1 ? 'item' : 'items'}
+                    </span>
                   </span>
                 </span>
               </button>
@@ -1077,12 +1070,7 @@ function ModuleCardBody({
                   </span>
                   <BlueprintLockIcon locked={item.blueprintLocked} />
                 </p>
-                {!minified && (
-                  <p className="mt-1 text-xs text-fg-muted">
-                    Course activities and items can be grouped under this module.
-                  </p>
-                )}
-                {minified && children.length > 0 && (
+                {children.length > 0 && (
                   <p className="mt-0.5 text-xs text-fg-muted">
                     {children.length} {children.length === 1 ? 'item' : 'items'}
                   </p>
@@ -1226,7 +1214,7 @@ function ModuleAdaptivePathPanel({ courseCode, moduleId }: { courseCode: string;
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="text-xs font-semibold text-indigo-800 hover:text-accent-fg dark:text-indigo-200 dark:hover:text-indigo-100"
+        className="pointer-coarse:min-h-11 text-xs font-semibold text-indigo-800 hover:text-accent-fg dark:text-indigo-200 dark:hover:text-indigo-100"
       >
         {open ? '▼' : '▶'} Adaptive path rules
       </button>
@@ -1245,7 +1233,7 @@ function ModuleAdaptivePathPanel({ courseCode, moduleId }: { courseCode: string;
                   type="button"
                   disabled={saving}
                   onClick={() => void onDelete(r.id)}
-                  className="shrink-0 rounded text-rose-700 hover:underline disabled:opacity-50 dark:text-rose-300"
+                  className="shrink-0 rounded pointer-coarse:min-h-11 text-rose-700 hover:underline disabled:opacity-50 dark:text-rose-300"
                 >
                   Remove
                 </button>
@@ -1258,7 +1246,7 @@ function ModuleAdaptivePathPanel({ courseCode, moduleId }: { courseCode: string;
               <select
                 value={ruleType}
                 onChange={(e) => setRuleType(e.target.value)}
-                className="mt-1 w-full rounded border border-border-default bg-surface-raised px-2 py-1 text-xs dark:border-border-default dark:bg-surface-raised"
+                className="mt-1 w-full rounded border border-border-default bg-surface-raised px-2 py-1 pointer-coarse:min-h-11 pointer-coarse:text-base text-xs dark:border-border-default dark:bg-surface-raised"
               >
                 <option value="skip_if_mastered">skip_if_mastered</option>
                 <option value="required_if_not_mastered">required_if_not_mastered</option>
@@ -1271,7 +1259,7 @@ function ModuleAdaptivePathPanel({ courseCode, moduleId }: { courseCode: string;
               <select
                 value={conceptPick}
                 onChange={(e) => setConceptPick(e.target.value)}
-                className="mt-1 w-full rounded border border-border-default bg-surface-raised px-2 py-1 text-xs dark:border-border-default dark:bg-surface-raised"
+                className="mt-1 w-full rounded border border-border-default bg-surface-raised px-2 py-1 pointer-coarse:min-h-11 pointer-coarse:text-base text-xs dark:border-border-default dark:bg-surface-raised"
               >
                 {concepts.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -1285,7 +1273,7 @@ function ModuleAdaptivePathPanel({ courseCode, moduleId }: { courseCode: string;
               <input
                 value={threshold}
                 onChange={(e) => setThreshold(e.target.value)}
-                className="mt-1 w-full rounded border border-border-default bg-surface-raised px-2 py-1 text-xs dark:border-border-default dark:bg-surface-raised"
+                className="mt-1 w-full rounded border border-border-default bg-surface-raised px-2 py-1 pointer-coarse:min-h-11 pointer-coarse:text-base text-xs dark:border-border-default dark:bg-surface-raised"
               />
             </label>
             <label className="block sm:col-span-2">
@@ -1296,7 +1284,7 @@ function ModuleAdaptivePathPanel({ courseCode, moduleId }: { courseCode: string;
                 value={targetId}
                 onChange={(e) => setTargetId(e.target.value)}
                 placeholder="UUID of structure item"
-                className="mt-1 w-full rounded border border-border-default bg-surface-raised px-2 py-1 font-mono text-xs dark:border-border-default dark:bg-surface-raised"
+                className="mt-1 w-full rounded border border-border-default bg-surface-raised px-2 py-1 pointer-coarse:min-h-11 pointer-coarse:text-base font-mono text-xs dark:border-border-default dark:bg-surface-raised"
               />
             </label>
             <div className="sm:col-span-2">
@@ -1304,7 +1292,7 @@ function ModuleAdaptivePathPanel({ courseCode, moduleId }: { courseCode: string;
                 type="button"
                 disabled={saving}
                 onClick={() => void onAdd()}
-                className="rounded-lg bg-accent-solid px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+                className="rounded-lg bg-accent-solid px-3 py-1.5 pointer-coarse:min-h-11 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
               >
                 Add rule
               </button>
@@ -1476,7 +1464,7 @@ function SortableModuleCard({
           canEditModules ? (
             <button
               type="button"
-              className={`mt-0.5 flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-fg-subtle shadow-none transition-[opacity,background-color,color,border-color] hover:text-fg-muted active:cursor-grabbing focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:h-9 sm:w-9 dark:hover:text-fg-muted ${ gripsPinned || isDragging ? 'opacity-100' : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto' }`}
+              className={`mt-0.5 flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-fg-subtle shadow-none transition-[opacity,background-color,color,border-color] hover:text-fg-muted active:cursor-grabbing focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:h-9 sm:w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 dark:hover:text-fg-muted ${ gripsPinned || isDragging ? 'opacity-100' : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto' }`}
               aria-label="Drag to reorder module. Keyboard: Space to pick up, arrows to move, Space to drop, Escape to cancel. Or use Move to menu."
               {...listeners}
               {...attributes}
@@ -1566,6 +1554,7 @@ function StaticModuleCard({
 
 export default function CourseModules() {
   const { courseCode } = useParams<{ courseCode: string }>()
+  const navigate = useNavigate()
   const archiveDialogTitleId = useId()
   const moduleDeleteDialogTitleId = useId()
   const { allows, loading: permissionsLoading, error: permissionsError } = usePermissions()
@@ -1916,17 +1905,20 @@ export default function CourseModules() {
       setAssignmentSaveError(null)
       setAssignmentSaving(true)
       try {
-        await createModuleAssignment(courseCode, assignmentModuleId, { title })
-        await load({ silent: true })
+        const created = await createModuleAssignment(courseCode, assignmentModuleId, { title })
         setAssignmentModalOpen(false)
         setAssignmentModuleId(null)
+        // Go straight to the new assignment's editor; it shows the draft state and a Publish button (M4).
+        navigate(
+          `/courses/${encodeURIComponent(courseCode)}/modules/assignment/${encodeURIComponent(created.id)}?edit=1`,
+        )
       } catch (e) {
         setAssignmentSaveError(e instanceof Error ? e.message : 'Could not save assignment.')
       } finally {
         setAssignmentSaving(false)
       }
     },
-    [courseCode, assignmentModuleId, load],
+    [courseCode, assignmentModuleId, navigate],
   )
 
   const saveQuiz = useCallback(
@@ -1935,17 +1927,18 @@ export default function CourseModules() {
       setQuizSaveError(null)
       setQuizSaving(true)
       try {
-        await createModuleQuiz(courseCode, quizModuleId, { title })
-        await load({ silent: true })
+        const created = await createModuleQuiz(courseCode, quizModuleId, { title })
         setQuizModalOpen(false)
         setQuizModuleId(null)
+        // Go straight to the new quiz's editor; it shows the draft state and a Publish button (M4).
+        navigate(`/courses/${encodeURIComponent(courseCode)}/modules/quiz/${encodeURIComponent(created.id)}?edit=1`)
       } catch (e) {
         setQuizSaveError(e instanceof Error ? e.message : 'Could not save quiz.')
       } finally {
         setQuizSaving(false)
       }
     },
-    [courseCode, quizModuleId, load],
+    [courseCode, quizModuleId, navigate],
   )
 
   const saveExternalLink = useCallback(
@@ -3227,7 +3220,7 @@ export default function CourseModules() {
                   }
                 }}
                 disabled={moduleDeleting}
-                className="shrink-0 rounded-lg p-1.5 text-fg-muted hover:bg-surface-sunken hover:text-fg-default disabled:cursor-not-allowed disabled:opacity-50 dark:text-fg-muted dark:hover:bg-neutral-700 dark:hover:text-fg-default"
+                className="shrink-0 rounded-lg p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-fg-muted hover:bg-surface-sunken hover:text-fg-default disabled:cursor-not-allowed disabled:opacity-50 dark:text-fg-muted dark:hover:bg-neutral-700 dark:hover:text-fg-default"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" aria-hidden />
@@ -3284,7 +3277,7 @@ export default function CourseModules() {
                     }
                   }}
                   disabled={moduleDeleting}
-                  className="rounded-xl border border-border-default bg-surface-raised px-4 py-2 text-sm font-medium text-fg-muted shadow-sm hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-50 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default dark:hover:bg-neutral-700/80"
+                  className="rounded-xl border border-border-default bg-surface-raised px-4 py-2 pointer-coarse:min-h-11 text-sm font-medium text-fg-muted shadow-sm hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-50 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default dark:hover:bg-neutral-700/80"
                 >
                   Cancel
                 </button>
@@ -3292,7 +3285,7 @@ export default function CourseModules() {
                   type="button"
                   onClick={() => void confirmDeleteModule()}
                   disabled={moduleDeleting || moduleDeletePreviewLoading}
-                  className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-rose-500 dark:hover:bg-rose-400"
+                  className="rounded-xl bg-rose-600 px-4 py-2 pointer-coarse:min-h-11 text-sm font-semibold text-white shadow-sm hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-rose-500 dark:hover:bg-rose-400"
                 >
                   {moduleDeleting
                     ? moduleDeleteGradedItems.length > 0
@@ -3337,7 +3330,7 @@ export default function CourseModules() {
                   if (busyChildItemId !== archiveConfirmItem.id) setArchiveConfirmItem(null)
                 }}
                 disabled={busyChildItemId === archiveConfirmItem.id}
-                className="shrink-0 rounded-lg p-1.5 text-fg-muted hover:bg-surface-sunken hover:text-fg-default disabled:cursor-not-allowed disabled:opacity-50 dark:text-fg-muted dark:hover:bg-neutral-700 dark:hover:text-fg-default"
+                className="shrink-0 rounded-lg p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-fg-muted hover:bg-surface-sunken hover:text-fg-default disabled:cursor-not-allowed disabled:opacity-50 dark:text-fg-muted dark:hover:bg-neutral-700 dark:hover:text-fg-default"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" aria-hidden />
@@ -3358,7 +3351,7 @@ export default function CourseModules() {
                   type="button"
                   onClick={() => setArchiveConfirmItem(null)}
                   disabled={busyChildItemId === archiveConfirmItem.id}
-                  className="rounded-xl border border-border-default bg-surface-raised px-4 py-2 text-sm font-medium text-fg-muted shadow-sm hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-50 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default dark:hover:bg-neutral-700/80"
+                  className="rounded-xl border border-border-default bg-surface-raised px-4 py-2 pointer-coarse:min-h-11 text-sm font-medium text-fg-muted shadow-sm hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-50 dark:border-border-default dark:bg-surface-overlay dark:text-fg-default dark:hover:bg-neutral-700/80"
                 >
                   Cancel
                 </button>
@@ -3366,7 +3359,7 @@ export default function CourseModules() {
                   type="button"
                   onClick={() => void confirmArchiveChild()}
                   disabled={busyChildItemId === archiveConfirmItem.id}
-                  className="rounded-xl bg-accent-solid px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+                  className="rounded-xl bg-accent-solid px-4 py-2 pointer-coarse:min-h-11 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400"
                 >
                   {busyChildItemId === archiveConfirmItem.id ? 'Archiving…' : 'Archive'}
                 </button>

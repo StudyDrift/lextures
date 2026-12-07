@@ -94,7 +94,7 @@ export default function MyCCR() {
   if (!ffCoCurricularTranscript) {
     return (
       <LmsPage title="My Achievements">
-        <p role="alert">Co-curricular transcript is not enabled for this institution.</p>
+        <p role="alert">Co-curricular transcripts aren&apos;t turned on for this site.</p>
       </LmsPage>
     )
   }

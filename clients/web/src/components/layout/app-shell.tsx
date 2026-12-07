@@ -1,4 +1,5 @@
 import { useImpersonatingSession } from '../../hooks/use-impersonating-session'
+import { useIsChildAccount } from '../../hooks/use-is-child-account'
 import { lazy, Suspense, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { CommandPaletteProvider } from '../command-palette/command-palette-provider'
@@ -60,6 +61,20 @@ function AppShellLayout() {
   useEffect(() => {
     setReadingFocus(false)
   }, [location.pathname, setReadingFocus])
+
+  // Child mode (C4): larger type everywhere. Tailwind sizes are rem-based, so scaling the root does it.
+  const childMode = useIsChildAccount()
+  useEffect(() => {
+    if (!childMode) return
+    const root = document.documentElement
+    const prev = root.style.fontSize
+    root.style.fontSize = '112.5%'
+    root.dataset.childMode = 'true'
+    return () => {
+      root.style.fontSize = prev
+      delete root.dataset.childMode
+    }
+  }, [childMode])
 
   return (
     <CourseNavFeaturesProvider>

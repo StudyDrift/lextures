@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { FeatureToggleRow } from '../../components/settings/feature-toggle-row'
 import { useConfirm } from '../../components/use-confirm'
 import { useCourseNavFeatures } from '../../context/course-nav-features-context'
+import { usePlatformFeatures } from '../../context/platform-features-context'
+import { Disclosure, Input } from '../../components/ui'
+import { serverGate, splitFeatureRows } from './course-features-gate'
 import {
   fetchAdaptiveContentSettings,
   fetchContentToolsCatalog,
@@ -25,19 +28,35 @@ type Props = {
   courseCode: string
   course: CoursePublic
   onCourseUpdated: (c: CoursePublic) => void
+  /**
+   * `create` is the last step of the course wizard: common tools first, the rest under "More tools",
+   * and per-tool advanced settings left for Course settings.
+   */
+  variant?: 'settings' | 'create'
 }
 
 type CourseFeatureRow = {
   label: string
   description: string
+  /** `core` tools are always listed; the rest sit under "More tools". */
+  group?: 'core' | 'more'
   enabled: boolean
   disabled?: boolean
   disabledReason?: string
   onToggle: () => void
 }
 
-export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: Props) {
+export function CourseFeaturesSection({ courseCode, course, onCourseUpdated, variant = 'settings' }: Props) {
   const { t } = useTranslation('common')
+  const {
+    aiConfigured,
+    diagnosticAssessmentsEnabled: diagnosticAvailable,
+    srsPracticeEnabled: srsAvailable,
+    loading: featuresLoading,
+  } = usePlatformFeatures()
+  // Course settings lists every tool; the creation wizard keeps the extras folded away.
+  const [moreOpen, setMoreOpen] = useState(variant === 'settings')
+  const aiAvailable = featuresLoading ? undefined : aiConfigured
   const { confirm, ConfirmDialogHost } = useConfirm()
   const { refresh } = useCourseNavFeatures()
   const [saving, setSaving] = useState(false)
@@ -355,17 +374,37 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
   const allFeatures = useMemo((): CourseFeatureRow[] => {
     const rows: CourseFeatureRow[] = [
         {
-          label: 'Adaptive Content',
-          description:
-            'Rewrite content per learner based on a pre-check, then measure improvement.',
-          enabled: adaptiveContentEnabled,
-          onToggle: () => {
-            void persist({ adaptiveContentEnabled: !adaptiveContentEnabled })
-          },
+          label: 'Calendar',
+          description: 'A calendar of everything that is due in this course.',
+          group: 'core',
+          enabled: calendarEnabled,
+          onToggle: () => void persist({ calendarEnabled: !calendarEnabled }),
+        },
+        {
+          label: 'Files',
+          description: 'A place to upload and share worksheets, slides, and other files.',
+          group: 'core',
+          enabled: filesEnabled,
+          onToggle: () => void persist({ filesEnabled: !filesEnabled }),
+        },
+        {
+          label: 'Notebook',
+          description: 'Private notes each learner keeps for this course.',
+          group: 'core',
+          enabled: notebookEnabled,
+          onToggle: () => void persist({ notebookEnabled: !notebookEnabled }),
+        },
+        {
+          label: 'Feed',
+          description: 'Post updates and messages that everyone in the course can see.',
+          group: 'core',
+          enabled: feedEnabled,
+          onToggle: () => void persist({ feedEnabled: !feedEnabled }),
         },
         {
           label: 'Content Tools',
           description: t('course.features.contentTools.description'),
+          group: 'core',
           enabled: contentToolsEnabled,
           onToggle: () => {
             void (async () => {
@@ -382,18 +421,42 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
           },
         },
         {
-          label: 'Adaptive learning paths',
-          description:
-            'Allow mastery-based branching between modules (requires learner model on the server). Instructors configure rules on each module in the course outline.',
-          enabled: adaptivePathsEnabled,
-          onToggle: () => {
-            void persist({ adaptivePathsEnabled: !adaptivePathsEnabled })
-          },
+          label: 'Report cards',
+          description: 'Write report cards with comments and save them as a PDF to share.',
+          group: 'core',
+          enabled: reportCardsEnabled,
+          onToggle: () => void persist({ reportCardsEnabled: !reportCardsEnabled }),
+        },
+        {
+          label: 'Attendance',
+          description: 'Keep a simple record of which days each learner attended.',
+          group: 'core',
+          enabled: attendanceEnabled,
+          onToggle: () => void persist({ attendanceEnabled: !attendanceEnabled }),
+        },
+        {
+          label: 'Discussion forums',
+          description: 'Conversation threads where learners post and reply to each other.',
+          enabled: discussionsEnabled,
+          onToggle: () => void persist({ discussionsEnabled: !discussionsEnabled }),
+        },
+        {
+          label: 'Question bank',
+          description: 'Save quiz questions to reuse, and give each learner a different mix of questions.',
+          enabled: questionBankEnabled,
+          onToggle: () => void persist({ questionBankEnabled: !questionBankEnabled }),
+        },
+        {
+          label: 'Quiz hints & worked examples',
+          description: 'Learners can ask for a hint or see a worked example while taking a quiz.',
+          enabled: hintScaffoldingEnabled,
+          onToggle: () => void persist({ hintScaffoldingEnabled: !hintScaffoldingEnabled }),
         },
         {
           label: 'AI Tutor',
           description:
-            'Conversational AI tutor side-panel available on all course pages — students can ask questions grounded in course context with a per-student monthly token budget.',
+            'A helper chat on every course page that answers questions using this course. Each learner has a monthly limit on how much they can use it.',
+          ...serverGate(aiAvailable, aiTutorEnabled),
           enabled: aiTutorEnabled,
           onToggle: () => {
             void persist({ aiTutorEnabled: !aiTutorEnabled })
@@ -401,33 +464,127 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
         },
         {
           label: 'Modules AI assistant',
-          description:
-            'Chat on the Modules page to propose outline changes (new modules, items, renames, publish). Requires a configured AI provider to use.',
+          description: 'Describe changes to your course outline in a chat, and the assistant suggests them for you.',
+          ...serverGate(aiAvailable, modulesAiAssistantEnabled),
           enabled: modulesAiAssistantEnabled,
           onToggle: () => {
             void persist({ modulesAiAssistantEnabled: !modulesAiAssistantEnabled })
           },
         },
         {
-          label: 'Attendance',
-          description:
-            'Take roll call or run self-report check-ins; optionally add sessions to the gradebook.',
-          enabled: attendanceEnabled,
-          onToggle: () => void persist({ attendanceEnabled: !attendanceEnabled }),
+          label: 'Adaptive Content',
+          description: 'Lessons are reworded for each learner after a quick check of what they already know.',
+          enabled: adaptiveContentEnabled,
+          onToggle: () => {
+            void persist({ adaptiveContentEnabled: !adaptiveContentEnabled })
+          },
         },
         {
-          label: 'Calendar',
+          label: 'Adaptive learning paths',
           description:
-            'Month, week, and agenda views of assignment and content due dates for this course.',
-          enabled: calendarEnabled,
-          onToggle: () => void persist({ calendarEnabled: !calendarEnabled }),
+            'Send learners to different modules depending on how well they did. You set the rules on each module.',
+          enabled: adaptivePathsEnabled,
+          onToggle: () => {
+            void persist({ adaptivePathsEnabled: !adaptivePathsEnabled })
+          },
+        },
+        {
+          label: 'Placement diagnostic',
+          description: 'A short quiz when a learner joins, to find the right starting level.',
+          ...serverGate(diagnosticAvailable, diagnosticAssessmentsEnabled),
+          enabled: diagnosticAssessmentsEnabled,
+          onToggle: () =>
+            void persist({ diagnosticAssessmentsEnabled: !diagnosticAssessmentsEnabled }),
+        },
+        {
+          label: 'Spaced repetition (review)',
+          description: 'Brings back questions you choose for review a few days later, so learners remember them.',
+          ...serverGate(srsAvailable, srsEnabled),
+          enabled: srsEnabled,
+          onToggle: () => void persist({ srsEnabled: !srsEnabled }),
+        },
+        {
+          label: 'Misconception detection',
+          description:
+            'When a learner picks a wrong answer you have marked as a common mistake, they get help on that mistake.',
+          enabled: misconceptionDetectionEnabled,
+          onToggle: () =>
+            void persist({ misconceptionDetectionEnabled: !misconceptionDetectionEnabled }),
+        },
+        {
+          label: 'Standards alignment',
+          description: 'Link lessons to standards such as Common Core and see which ones you have covered.',
+          enabled: standardsAlignmentEnabled,
+          onToggle: () => void persist({ standardsAlignmentEnabled: !standardsAlignmentEnabled }),
+        },
+        {
+          label: 'Collaborative documents',
+          description: 'Documents and whiteboards that several people can edit at the same time.',
+          enabled: collabDocsEnabled,
+          onToggle: () => void persist({ collabDocsEnabled: !collabDocsEnabled }),
+        },
+        {
+          label: 'Whiteboard',
+          description: 'A drawing space for sketching diagrams and explaining ideas. Boards can be saved.',
+          enabled: whiteboardEnabled,
+          onToggle: () => void persist({ whiteboardEnabled: !whiteboardEnabled }),
+        },
+        {
+          label: 'Collaboration boards',
+          description: 'A shared wall where learners post notes, pictures, and links.',
+          enabled: visualBoardsEnabled,
+          onToggle: () => void persist({ visualBoardsEnabled: !visualBoardsEnabled }),
+        },
+        {
+          label: 'Live Quizzes',
+          description: 'Play quiz games together with a join code and a scoreboard.',
+          enabled: interactiveQuizzesEnabled,
+          onToggle: () => void persist({ interactiveQuizzesEnabled: !interactiveQuizzesEnabled }),
+        },
+        {
+          label: 'Live sessions',
+          description: 'Schedule and join video lessons (Zoom, Jitsi, and others).',
+          enabled: liveSessionsEnabled,
+          onToggle: () => void persist({ liveSessionsEnabled: !liveSessionsEnabled }),
+        },
+        {
+          label: 'Screen sharing',
+          description: 'Show your screen to everyone in the course without a cable.',
+          enabled: screenShareEnabled,
+          onToggle: () => void persist({ screenShareEnabled: !screenShareEnabled }),
+        },
+        {
+          label: 'Office hours',
+          description: 'Set times you are available and let learners book a one-to-one slot.',
+          enabled: officeHoursEnabled,
+          onToggle: () => void persist({ officeHoursEnabled: !officeHoursEnabled }),
+        },
+        {
+          label: 'Multilingual Messaging',
+          description: 'Adds a Translate button to posts and messages.',
+          enabled: multilingualMessagingEnabled,
+          onToggle: () =>
+            void persist({ multilingualMessagingEnabled: !multilingualMessagingEnabled }),
+        },
+        {
+          label: 'Quiz lockdown / kiosk',
+          description:
+            'Show quiz questions one at a time, and note when a learner leaves the quiz window.',
+          enabled: lockdownModeEnabled,
+          onToggle: () => void persist({ lockdownModeEnabled: !lockdownModeEnabled }),
+        },
+        {
+          label: 'Course sections',
+          description: 'Split one course into separate groups, each with its own list of learners and due dates.',
+          enabled: sectionsEnabled,
+          onToggle: () => void persist({ sectionsEnabled: !sectionsEnabled }),
         },
         ...(canvasLinked
           ? ([
               {
                 label: 'Canvas grade sync',
                 description:
-                  'When enabled, saving a grade in Lextures automatically pushes it back to the linked Canvas course. Requires a Canvas access token with grade-update permission saved in this browser (from Import settings).',
+                  'Send grades saved here back to the linked Canvas course. Needs the Canvas access key from Import settings in this browser.',
                 enabled: canvasGradeSyncEnabled,
                 onToggle: () => {
                   void persistCanvasGradeSync(!canvasGradeSyncEnabled)
@@ -435,156 +592,6 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
               },
             ] satisfies CourseFeatureRow[])
           : []),
-        {
-          label: 'Collaboration boards',
-          description:
-            'A shared wall where students post cards — text, images, links, and more — and react in real time.',
-          enabled: visualBoardsEnabled,
-          onToggle: () => void persist({ visualBoardsEnabled: !visualBoardsEnabled }),
-        },
-        {
-          label: 'Live Quizzes',
-          description:
-            'Host live, game-based quizzes with join codes and leaderboards. Build reusable quiz kits for whole-class play.',
-          enabled: interactiveQuizzesEnabled,
-          onToggle: () => void persist({ interactiveQuizzesEnabled: !interactiveQuizzesEnabled }),
-        },
-        {
-          label: 'Screen sharing',
-          description:
-            'Share an entire screen to the classroom display and classmates without a cable. Instructor controls who may present.',
-          enabled: screenShareEnabled,
-          onToggle: () => void persist({ screenShareEnabled: !screenShareEnabled }),
-        },
-        {
-          label: 'Collaborative documents',
-          description:
-            'Real-time co-editing with Y.js CRDT — shared rich-text docs and whiteboards for group work and classroom brainstorming.',
-          enabled: collabDocsEnabled,
-          onToggle: () => void persist({ collabDocsEnabled: !collabDocsEnabled }),
-        },
-        {
-          label: 'Course sections',
-          description:
-            'Split one course into multiple sections with separate rosters, section instructors, and optional per-section due dates. Disable to hide section APIs and UI.',
-          enabled: sectionsEnabled,
-          onToggle: () => void persist({ sectionsEnabled: !sectionsEnabled }),
-        },
-        {
-          label: 'Discussion forums',
-          description:
-            'Threaded discussion boards with replies, upvotes, graded threads, and instructor moderation.',
-          enabled: discussionsEnabled,
-          onToggle: () => void persist({ discussionsEnabled: !discussionsEnabled }),
-        },
-        {
-          label: 'Feed',
-          description:
-            'Course-wide channels and messages, including uploads and real-time updates.',
-          enabled: feedEnabled,
-          onToggle: () => void persist({ feedEnabled: !feedEnabled }),
-        },
-        {
-          label: 'Files',
-          description:
-            'Course file space where instructors and students can upload, organize, and share documents, presentations, and other materials.',
-          enabled: filesEnabled,
-          onToggle: () => void persist({ filesEnabled: !filesEnabled }),
-        },
-        {
-          label: 'Live sessions',
-          description:
-            'Virtual classroom meetings via Jitsi, BigBlueButton, Zoom, or other providers — shows the Live Sessions menu item and scheduling page.',
-          enabled: liveSessionsEnabled,
-          onToggle: () => void persist({ liveSessionsEnabled: !liveSessionsEnabled }),
-        },
-        {
-          label: 'Misconception detection',
-          description:
-            'When tagged distractors are selected, record events, adjust mastery weighting, and show targeted remediation in quiz results (requires normalized question-bank options).',
-          enabled: misconceptionDetectionEnabled,
-          onToggle: () =>
-            void persist({ misconceptionDetectionEnabled: !misconceptionDetectionEnabled }),
-        },
-        {
-          label: 'Multilingual Messaging',
-          description:
-            'Show a Translate button on feed posts, discussion posts, and inbox messages so users can read content in their preferred language.',
-          enabled: multilingualMessagingEnabled,
-          onToggle: () =>
-            void persist({ multilingualMessagingEnabled: !multilingualMessagingEnabled }),
-        },
-        {
-          label: 'Notebook',
-          description:
-            'Personal notes workspace for this course (stored in the browser for each learner).',
-          enabled: notebookEnabled,
-          onToggle: () => void persist({ notebookEnabled: !notebookEnabled }),
-        },
-        {
-          label: 'Office hours',
-          description:
-            'Let instructors define availability windows and students book 1-on-1 appointment slots — shows the Office Hours menu item.',
-          enabled: officeHoursEnabled,
-          onToggle: () => void persist({ officeHoursEnabled: !officeHoursEnabled }),
-        },
-        {
-          label: 'Placement diagnostic',
-          description:
-            'Offer a short adaptive placement assessment after enrollment (requires DIAGNOSTIC_ASSESSMENTS_ENABLED on the server and a diagnostic configuration).',
-          enabled: diagnosticAssessmentsEnabled,
-          onToggle: () =>
-            void persist({ diagnosticAssessmentsEnabled: !diagnosticAssessmentsEnabled }),
-        },
-        {
-          label: 'Question bank',
-          description:
-            'Store quiz items in a reusable bank, optional random pools per attempt, and instructor-only bank APIs.',
-          enabled: questionBankEnabled,
-          onToggle: () => void persist({ questionBankEnabled: !questionBankEnabled }),
-        },
-        {
-          label: 'Report cards',
-          description:
-            'Write report cards with comment banks and narrative comments, then release them as a PDF to parents or guardians.',
-          enabled: reportCardsEnabled,
-          onToggle: () => void persist({ reportCardsEnabled: !reportCardsEnabled }),
-        },
-        {
-          label: 'Quiz hints & worked examples',
-          description:
-            'Let learners request progressive hints and unlock worked examples during quizzes (question-bank items with UUID ids).',
-          enabled: hintScaffoldingEnabled,
-          onToggle: () => void persist({ hintScaffoldingEnabled: !hintScaffoldingEnabled }),
-        },
-        {
-          label: 'Quiz lockdown / kiosk',
-          description:
-            'Lets instructors choose one-question-at-a-time or kiosk delivery on quizzes (server-enforced progression and optional focus-loss logging).',
-          enabled: lockdownModeEnabled,
-          onToggle: () => void persist({ lockdownModeEnabled: !lockdownModeEnabled }),
-        },
-        {
-          label: 'Spaced repetition (review)',
-          description:
-            'Let learners use the global review queue for question-bank items you mark as SRS-eligible (requires SRS_PRACTICE_ENABLED on the server).',
-          enabled: srsEnabled,
-          onToggle: () => void persist({ srsEnabled: !srsEnabled }),
-        },
-        {
-          label: 'Standards alignment',
-          description:
-            'Map concepts to Common Core / NGSS codes and view per-standard coverage for this course.',
-          enabled: standardsAlignmentEnabled,
-          onToggle: () => void persist({ standardsAlignmentEnabled: !standardsAlignmentEnabled }),
-        },
-        {
-          label: 'Whiteboard',
-          description:
-            'Interactive canvas for teachers to draw diagrams, annotate concepts, and save named boards for later retrieval.',
-          enabled: whiteboardEnabled,
-          onToggle: () => void persist({ whiteboardEnabled: !whiteboardEnabled }),
-        },
       ]
     return rows
   }, [
@@ -618,6 +625,9 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
       visualBoardsEnabled,
       interactiveQuizzesEnabled,
       screenShareEnabled,
+      aiAvailable,
+      diagnosticAvailable,
+      srsAvailable,
       persist,
       persistCanvasGradeSync,
       confirm,
@@ -632,6 +642,23 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
     )
   }, [allFeatures, query])
 
+  const { core: coreFeatures, more: moreFeatures } = splitFeatureRows(allFeatures)
+  const moreEnabledCount = moreFeatures.filter((f) => f.enabled).length
+
+  function renderRow(f: CourseFeatureRow) {
+    return (
+      <FeatureToggleRow
+        key={f.label}
+        label={f.label}
+        description={f.description}
+        enabled={f.enabled}
+        disabled={saving || Boolean(f.disabled)}
+        disabledReason={f.disabledReason}
+        onToggle={f.onToggle}
+      />
+    )
+  }
+
   return (
     <section
       className="rounded-2xl border border-border-default bg-surface-raised p-5 shadow-sm shadow-slate-900/5 dark:border-border-subtle dark:bg-surface-base"
@@ -639,40 +666,56 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
     >
       <h2 className="text-sm font-semibold text-fg-default">Course tools</h2>
       <p className="mt-1 text-sm text-fg-muted">
-        Turn tools on or off for everyone in this course. Disabled tools disappear from the course
-        menu and cannot be used until you enable them again.
+        {variant === 'create'
+          ? 'The usual tools are ready to go. Turn any of them off, or open More tools for extras. You can change these any time in Course settings.'
+          : 'Turn tools on or off for everyone in this course. Tools that are off disappear from the course menu until you turn them on again.'}
       </p>
 
       <div className="mt-3">
-        <input
+        <Input
           type="search"
+          aria-label="Search tools"
           placeholder="Search tools…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full rounded-lg border border-border-default bg-surface-raised px-3 py-2 text-sm text-fg-default placeholder:text-fg-subtle focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 dark:border-border-default dark:bg-surface-raised dark:text-fg-default dark:placeholder:text-neutral-500 dark:focus:border-indigo-500"
         />
       </div>
 
-      <div className="mt-1 divide-y divide-slate-100 dark:divide-neutral-800">
-        {visibleFeatures.length === 0 ? (
-          <p className="py-6 text-center text-sm text-fg-subtle">
-            No tools match &ldquo;{query}&rdquo;
-          </p>
-        ) : (
-          visibleFeatures.map((f) => (
-            <FeatureToggleRow
-              key={f.label}
-              label={f.label}
-              description={f.description}
-              enabled={f.enabled}
-              disabled={saving || Boolean(f.disabled)}
-              disabledReason={f.disabledReason}
-              onToggle={f.onToggle}
-            />
-          ))
-        )}
-      </div>
+      {query.trim() ? (
+        <div className="mt-1 divide-y divide-border-subtle">
+          {visibleFeatures.length === 0 ? (
+            <p className="py-6 text-center text-sm text-fg-subtle">
+              No tools match &ldquo;{query}&rdquo;
+            </p>
+          ) : (
+            visibleFeatures.map(renderRow)
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="mt-1 divide-y divide-border-subtle">{coreFeatures.map(renderRow)}</div>
+          <Disclosure
+            className="mt-3"
+            open={moreOpen}
+            onOpenChange={setMoreOpen}
+            title={
+              <span>
+                More tools
+                <span className="ms-2 text-xs font-normal text-fg-muted">
+                  {moreEnabledCount > 0
+                    ? `${moreFeatures.length} more · ${moreEnabledCount} on`
+                    : `${moreFeatures.length} more`}
+                </span>
+              </span>
+            }
+          >
+            <div className="divide-y divide-border-subtle">{moreFeatures.map(renderRow)}</div>
+          </Disclosure>
+        </>
+      )}
 
+      {variant === 'create' ? null : (
+        <>
       <div className="mt-6 rounded-xl border border-border-default bg-slate-50/80 p-4 dark:border-border-subtle/50">
         <h3 className="text-sm font-semibold text-fg-default">
           Adaptive Content settings
@@ -952,6 +995,9 @@ export function CourseFeaturesSection({ courseCode, course, onCourseUpdated }: P
           </div>
         )}
       </div>
+
+        </>
+      )}
 
       {message && (
         <p className="mt-4 text-sm text-emerald-700 dark:text-emerald-400" role="status">

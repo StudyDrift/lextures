@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { formatDateTime } from '../../../lib/format'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarHeart, Mail, Users } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { CalendarHeart, Mail, UserPlus, Users } from 'lucide-react'
 import { usePlatformFeatures } from '../../../context/platform-features-context'
 import { getAccountType } from '../../../lib/auth'
-import {
-  setCachedHasParentChildren,
-  setDashboardViewPreference,
-} from '../../../lib/dashboard-view-preference'
+import { setCachedHasParentChildren } from '../../../lib/dashboard-view-preference'
 import { ParentHomeCards } from '../../../components/parent/parent-home-cards'
-import { Button } from '../../../components/ui/button'
+import { EmptyState } from '../../../components/ui'
 import {
   fetchParentChildren,
   fetchParentHome,
@@ -113,11 +110,9 @@ export default function ParentDashboard() {
   const [reportCards, setReportCards] = useState<SectionState<ParentReportCard[]>>(emptySection)
 
   const [home, setHome] = useState<SectionState<ParentHomeChild[]>>(() => ({ data: null, loading: true, error: null }))
-  const navigate = useNavigate()
-  // Homeschool parents keep a standard account and can author courses; offer the teacher view.
-  const canSwitchToTeacher = getAccountType() !== 'parent'
-  // A homeschool parent is their own admin (#787): point them at Learners, not "the school admin".
-  const isHomeschoolParent = canSwitchToTeacher && Boolean(ffHomeschoolManagedLearners)
+  // A homeschool parent keeps a standard account and is their own admin (#787): point them at
+  // Learners, not "the school admin". They teach their children too, so the view is not read-only.
+  const isHomeschoolParent = getAccountType() !== 'parent' && Boolean(ffHomeschoolManagedLearners)
   const learnersLink = (
     <Link to="/learners" className="text-accent-fg underline underline-offset-2" />
   )
@@ -138,13 +133,6 @@ export default function ParentDashboard() {
     }
   }, [t])
 
-  const switchToTeacher = () => {
-    setDashboardViewPreference('teacher')
-    // We know this account has children, so the teacher dashboard shows its way back right away.
-    if (children && children.length > 0) setCachedHasParentChildren(true)
-    navigate('/')
-  }
-
   useEffect(() => {
     let cancelled = false
     void (async () => {
@@ -152,6 +140,7 @@ export default function ParentDashboard() {
         const data = await fetchParentChildren()
         if (cancelled) return
         setChildren(data.children)
+        setCachedHasParentChildren(data.children.length > 0)
         setLoadError(null)
       } catch (e) {
         if (!cancelled) {
@@ -301,13 +290,6 @@ export default function ParentDashboard() {
             {t('parent.bookConferences')}
           </Link>
         )}
-        {canSwitchToTeacher && (
-          <div className="mt-2">
-            <Button type="button" variant="secondary" size="sm" onClick={switchToTeacher}>
-              {t('parent.home.switchToTeacher')}
-            </Button>
-          </div>
-        )}
       </header>
 
       {loadError && <SectionError message={loadError} />}
@@ -324,13 +306,18 @@ export default function ParentDashboard() {
       )}
 
       {children && children.length === 0 && !loadError && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
-          {isHomeschoolParent ? (
-            <Trans i18nKey="parent.noChildrenHomeschool" ns="parent" components={{ learnersLink }} />
-          ) : (
-            t('parent.noChildren')
-          )}
-        </p>
+        isHomeschoolParent ? (
+          <EmptyState
+            icon={UserPlus}
+            title={t('parent.emptyHomeschool.title')}
+            body={t('parent.emptyHomeschool.body')}
+            primaryAction={{ label: t('parent.emptyHomeschool.action'), to: '/learners' }}
+          />
+        ) : (
+          <p className="rounded-lg border border-border-default bg-surface-sunken px-4 py-3 text-sm text-fg-default">
+            {t('parent.noChildren')}
+          </p>
+        )
       )}
 
       {children && children.length > 0 && (
@@ -355,7 +342,7 @@ export default function ParentDashboard() {
             })}
           </div>
 
-          {selectedChild && (
+          {selectedChild && !isHomeschoolParent && (
             <div
               role="status"
               aria-live="polite"

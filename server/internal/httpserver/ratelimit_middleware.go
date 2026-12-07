@@ -27,6 +27,18 @@ var authSensitivePaths = map[string]bool{
 	familySignInSessionPath:              true, // learner PIN / picture sign-in (#771)
 }
 
+// authRateLimitBucket returns the per-IP auth bucket for path, or "" when the
+// path is not subject to the strict auth limits.
+func authRateLimitBucket(path string) string {
+	if authSensitivePaths[path] {
+		return "auth"
+	}
+	if path == passwordCheckPath {
+		return "auth_pwcheck"
+	}
+	return ""
+}
+
 // buildRateLimiter constructs the request limiter from config + Redis. IPs are
 // hashed with the platform secret so rate-limit keys cannot be enumerated back
 // to raw IPs (plan 17.6 NFR privacy).
@@ -59,9 +71,10 @@ func (d Deps) rateLimitMiddleware(limiter *ratelimit.Limiter) func(http.Handler)
 			ctx := r.Context()
 
 			// Authentication endpoints: strict per-IP minute + hourly caps (FR-1).
-			if authSensitivePaths[r.URL.Path] {
-				perMin := limiter.Allow(ctx, limiter.IPKey(ip, "auth"), cfg.Auth, ratelimit.LimitTypeAuth)
-				perHour := limiter.Allow(ctx, limiter.IPKey(ip, "auth:h"), cfg.AuthHourly, ratelimit.LimitTypeAuth)
+			// The pre-submit password check (M7) uses the same caps in its own bucket.
+			if bucket := authRateLimitBucket(r.URL.Path); bucket != "" {
+				perMin := limiter.Allow(ctx, limiter.IPKey(ip, bucket), cfg.Auth, ratelimit.LimitTypeAuth)
+				perHour := limiter.Allow(ctx, limiter.IPKey(ip, bucket+":h"), cfg.AuthHourly, ratelimit.LimitTypeAuth)
 				dec := mostRestrictive(perMin, perHour)
 				if !dec.Allowed {
 					if d.rejectRateLimited(w, r, dec, "auth", ratelimit.LimitTypeAuth, cfg.MonitorOnly) {

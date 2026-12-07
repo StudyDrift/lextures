@@ -127,8 +127,28 @@ INSERT INTO analytics.engagement_events (user_id, course_id, event_type, value, 
 		t.Fatalf("unlinked hours: %d %s", rr.Code, rr.Body.String())
 	}
 
+	// C2: a family account with no learners gets default settings, not 403.
+	rr := do(otherRow.ID, emOther, http.MethodGet, "/api/v1/parent/records/settings", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("no-learner settings: %d %s", rr.Code, rr.Body.String())
+	}
+	var noKids struct {
+		HasLearners bool   `json:"hasLearners"`
+		SchoolName  string `json:"schoolName"`
+		Today       string `json:"today"`
+	}
+	if err := json.NewDecoder(rr.Body).Decode(&noKids); err != nil || noKids.HasLearners || noKids.Today == "" {
+		t.Fatalf("no-learner settings body: %v %+v", err, noKids)
+	}
+
+	// C8: transcript PDF asks for the school name before the first export.
+	rr = do(parentRow.ID, em, http.MethodGet, "/api/v1/parent/students/"+kidID.String()+"/records/transcript.pdf", nil)
+	if rr.Code != http.StatusConflict || !strings.Contains(rr.Body.String(), CodeSchoolNameRequired) {
+		t.Fatalf("transcript without school name: %d %s", rr.Code, rr.Body.String())
+	}
+
 	// Settings: set family school name.
-	rr := do(parentRow.ID, em, http.MethodPut, "/api/v1/parent/records/settings", map[string]any{
+	rr = do(parentRow.ID, em, http.MethodPut, "/api/v1/parent/records/settings", map[string]any{
 		"schoolName": "Willden Homeschool", "schoolYearStartMonth": 8, "schoolYearStartDay": 1,
 	})
 	if rr.Code != http.StatusOK {
@@ -155,7 +175,7 @@ INSERT INTO analytics.engagement_events (user_id, course_id, event_type, value, 
 		t.Fatalf("hours log: %d %s", rr.Code, rr.Body.String())
 	}
 	var log struct {
-		TotalHours      float64 `json:"totalHours"`
+		TotalHours      float64          `json:"totalHours"`
 		Entries         []map[string]any `json:"entries"`
 		TotalsBySubject []map[string]any `json:"totalsBySubject"`
 	}
@@ -185,6 +205,43 @@ INSERT INTO analytics.engagement_events (user_id, course_id, event_type, value, 
 	rr = do(parentRow.ID, em, http.MethodGet, "/api/v1/parent/students/"+kidID.String()+"/records/hours/export.pdf", nil)
 	if rr.Code != http.StatusOK || !strings.HasPrefix(rr.Body.String(), "%PDF") {
 		t.Fatalf("hours pdf: %d", rr.Code)
+	}
+
+	// Transcript preview: credits start unset; the parent sets them per course.
+	type transcriptBody struct {
+		Courses []struct {
+			CourseID      string   `json:"courseId"`
+			Credits       *float64 `json:"credits"`
+			CreditsSource string   `json:"creditsSource"`
+		} `json:"courses"`
+	}
+	readTranscript := func() transcriptBody {
+		t.Helper()
+		rr := do(parentRow.ID, em, http.MethodGet, "/api/v1/parent/students/"+kidID.String()+"/records/transcript", nil)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("transcript json: %d %s", rr.Code, rr.Body.String())
+		}
+		var tb transcriptBody
+		if err := json.NewDecoder(rr.Body).Decode(&tb); err != nil {
+			t.Fatal(err)
+		}
+		return tb
+	}
+	tb := readTranscript()
+	if len(tb.Courses) != 1 || tb.Courses[0].Credits != nil {
+		t.Fatalf("expected one course with unset credits: %+v", tb)
+	}
+	rr = do(parentRow.ID, em, http.MethodPut, "/api/v1/parent/students/"+kidID.String()+"/records/transcript/credits/"+courseID.String(), map[string]any{"credits": 0.5})
+	if rr.Code != http.StatusOK {
+		t.Fatalf("set credits: %d %s", rr.Code, rr.Body.String())
+	}
+	tb = readTranscript()
+	if tb.Courses[0].Credits == nil || *tb.Courses[0].Credits != 0.5 || tb.Courses[0].CreditsSource != "parent" {
+		t.Fatalf("credits not saved: %+v", tb)
+	}
+	rr = do(parentRow.ID, em, http.MethodPut, "/api/v1/parent/students/"+kidID.String()+"/records/transcript/credits/"+uuid.NewString(), map[string]any{"credits": 1})
+	if rr.Code != http.StatusNotFound {
+		t.Fatalf("credits for other course: %d", rr.Code)
 	}
 
 	// Transcript PDF.
@@ -242,4 +299,3 @@ INSERT INTO analytics.engagement_events (user_id, course_id, event_type, value, 
 		t.Fatalf("delete: %d %s", rr.Code, rr.Body.String())
 	}
 }
-

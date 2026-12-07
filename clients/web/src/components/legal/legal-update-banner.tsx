@@ -6,6 +6,7 @@ import {
   type PendingLegalDocument,
 } from '../../lib/legal-api'
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../../lib/legal-documents'
+import { Button } from '../ui'
 
 const DOC_LINKS: Record<string, { label: string; href: string }> = {
   privacy_policy: { label: PRIVACY_POLICY.title, href: PRIVACY_POLICY.url },
@@ -57,38 +58,43 @@ export function LegalUpdateBanner() {
     }
   }
 
+  const headline = link ? `${link.label} has been updated.` : 'Our policies have been updated.'
+  const reviewHref = link?.href ?? DOC_LINKS.privacy_policy.href
+
+  // Compact on phones (C3): one short line plus the button, so the banner and header do not fill
+  // the top of the screen. The full sentence appears from the sm breakpoint up.
   return (
     <div
       role="region"
       aria-label="Legal policy update"
-      className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-100"
+      className="border-b border-warning-border bg-warning-surface px-3 py-1.5 text-xs text-warning-fg sm:px-4 sm:py-3 sm:text-sm"
     >
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-        <p>
-          <strong>{link ? `${link.label} has been updated.` : 'Our policies have been updated.'}</strong>{' '}
-          {link ? (
-            <>
-              Please review the{' '}
-              <a href={link.href} className="font-medium underline underline-offset-2">
-                {link.label}
-              </a>
-              {pending.length > 1 ? ' and other updated policies' : ''} (effective{' '}
-              {primary.effectiveDate}).
-            </>
-          ) : (
-            <>Please review the updated legal documents (effective {primary.effectiveDate}).</>
-          )}
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 sm:flex-wrap sm:gap-3">
+        <p className="min-w-0">
+          <strong>{headline}</strong>{' '}
+          <a href={reviewHref} className="font-medium underline underline-offset-2 sm:hidden">
+            Review
+          </a>
+          <span className="hidden sm:inline">
+            {link ? (
+              <>
+                Please review the{' '}
+                <a href={link.href} className="font-medium underline underline-offset-2">
+                  {link.label}
+                </a>
+                {pending.length > 1 ? ' and other updated policies' : ''} (effective{' '}
+                {primary.effectiveDate}).
+              </>
+            ) : (
+              <>Please review the updated legal documents (effective {primary.effectiveDate}).</>
+            )}
+          </span>
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {error ? <span className="text-danger-fg">{error}</span> : null}
-          <button
-            type="button"
-            onClick={() => void handleAcknowledge()}
-            disabled={dismissing}
-            className="rounded-md bg-amber-800 px-3 py-1.5 text-sm font-medium text-white transition-[background-color,color,border-color] hover:bg-amber-900 disabled:opacity-60 dark:bg-amber-700 dark:hover:bg-amber-600"
-          >
+          <Button type="button" size="sm" onClick={() => void handleAcknowledge()} disabled={dismissing}>
             I acknowledge
-          </button>
+          </Button>
         </div>
       </div>
     </div>

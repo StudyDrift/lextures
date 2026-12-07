@@ -179,6 +179,32 @@ ON CONFLICT (course_id, user_id, role) DO NOTHING
 	return tag.RowsAffected() > 0, nil
 }
 
+// EnrollStudentsWithGrants enrolls several students and refreshes their managed role grants in one
+// transaction: either every learner is enrolled or none is. Used by starter-library copies.
+func EnrollStudentsWithGrants(ctx context.Context, pool *pgxpool.Pool, courseID uuid.UUID, userIDs []uuid.UUID, courseCode string) error {
+	if pool == nil || len(userIDs) == 0 {
+		return nil
+	}
+	tx, err := pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	for _, userID := range userIDs {
+		if _, err := tx.Exec(ctx, `
+INSERT INTO course.course_enrollments (course_id, user_id, role)
+VALUES ($1, $2, 'student')
+ON CONFLICT (course_id, user_id, role) DO NOTHING
+`, courseID, userID); err != nil {
+			return err
+		}
+		if err := RefreshManagedGrantsForCourseUser(ctx, tx, userID, courseID, courseCode); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
 // ParseConcreteCoursePermission returns the course code when required is course:{code}:fn:act.
 func ParseConcreteCoursePermission(required string) (courseCode string, ok bool) {
 	parts := strings.Split(strings.TrimSpace(required), ":")

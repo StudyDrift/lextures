@@ -7,8 +7,23 @@ import {
   resolveContinueTarget,
 } from '../last-visited-module-item'
 
+function fakeJwt(claims: Record<string, string>): string {
+  const b64 = (v: unknown) => btoa(JSON.stringify(v)).replace(/=+$/, '')
+  return `${b64({ alg: 'none' })}.${b64(claims)}.sig`
+}
+
+let store = new Map<string, string>()
+
+function signInAs(sub: string) {
+  store.set('studydrift_access_token', fakeJwt({ sub }))
+}
+
+function learnAs(sub: string) {
+  store.set('studydrift_impersonation_token', fakeJwt({ sub, typ: 'managed_learner' }))
+}
+
 function mockStorage() {
-  const store = new Map<string, string>()
+  store = new Map<string, string>()
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => {
@@ -23,6 +38,32 @@ function mockStorage() {
 describe('last visited module items', () => {
   beforeEach(() => {
     mockStorage()
+    signInAs('parent-1')
+  })
+
+  it('keeps Continue pointers separate for parent and Learn-as child', () => {
+    recordLastVisitedModuleItem('C-1', { itemId: 'parent-page', kind: 'content_page', title: 'P' })
+    learnAs('child-1')
+    expect(getLastVisitedForCourse('C-1')).toBeNull()
+    recordLastVisitedModuleItem('C-1', { itemId: 'child-quiz', kind: 'quiz', title: 'C' })
+    expect(getLastVisitedForCourse('C-1')?.itemId).toBe('child-quiz')
+    store.delete('studydrift_impersonation_token')
+    expect(getLastVisitedForCourse('C-1')?.itemId).toBe('parent-page')
+  })
+
+  it('ignores and removes the legacy shared pointer', () => {
+    store.set(
+      'lextures:last-module-item:v1',
+      JSON.stringify({ 'C-1': { itemId: 'x', kind: 'quiz', title: 'X', openedAt: '2026-01-01T00:00:00Z' } }),
+    )
+    expect(getLastVisitedForCourse('C-1')).toBeNull()
+    expect(store.has('lextures:last-module-item:v1')).toBe(false)
+  })
+
+  it('stores nothing when signed out', () => {
+    store.delete('studydrift_access_token')
+    recordLastVisitedModuleItem('C-1', { itemId: 'q', kind: 'quiz', title: 'Q' })
+    expect([...store.keys()].some((k) => k.startsWith('lextures:last-module-item'))).toBe(false)
   })
 
   it('drops a deleted quiz and keeps the next outline item', () => {

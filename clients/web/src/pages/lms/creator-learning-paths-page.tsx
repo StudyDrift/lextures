@@ -125,7 +125,7 @@ export default function CreatorLearningPathsPage() {
   if (!ffLearningPaths && !featuresLoading) {
     return (
       <LmsPage title="Learning path builder">
-        <EmptyState title="Learning paths are not enabled" body="Contact your administrator." icon={Route} />
+        <EmptyState title="Learning paths are not enabled" body="Learning paths aren't turned on for this site yet." icon={Route} />
       </LmsPage>
     )
   }

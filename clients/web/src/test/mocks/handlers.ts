@@ -77,6 +77,9 @@ export const handlers = [
   http.get('http://localhost:8080/api/v1/auth/oidc/status', () => {
     return HttpResponse.json({ enabled: false, providers: [], custom: [] })
   }),
+  http.post('http://localhost:8080/api/v1/auth/password-check', () => {
+    return HttpResponse.json({ ok: true, breached: false, breachCheckAvailable: true, violations: [] })
+  }),
   http.get('http://localhost:8080/api/v1/auth/password-policy', () => {
     return HttpResponse.json({
       minLength: 8,

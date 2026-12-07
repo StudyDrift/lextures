@@ -78,6 +78,12 @@ export type CourseFeatureMatrixEntry = {
   nav?: CourseFeatureNavAssertion
   /** Optional platform parent flags that must be on for the surface to appear. */
   platformParents?: string[]
+  /**
+   * The Course tools switch is locked ("Not available on this site yet") while the site cannot run
+   * the tool, e.g. no AI provider configured or the platform flag is off. When locked, the UI matrix
+   * asserts the lock instead of toggling.
+   */
+  siteGated?: boolean
 }
 
 /**
@@ -118,6 +124,7 @@ export const COURSE_FEATURE_MATRIX: readonly CourseFeatureMatrixEntry[] = [
   {
     key: 'aiTutorEnabled',
     uiLabel: 'AI Tutor',
+    siteGated: true,
     uiDefaultOn: false,
     uiShard: 'a',
     nav: {
@@ -130,6 +137,7 @@ export const COURSE_FEATURE_MATRIX: readonly CourseFeatureMatrixEntry[] = [
   {
     key: 'modulesAiAssistantEnabled',
     uiLabel: 'Modules AI assistant',
+    siteGated: true,
     uiDefaultOn: false,
     uiShard: 'a',
   },
@@ -298,6 +306,7 @@ export const COURSE_FEATURE_MATRIX: readonly CourseFeatureMatrixEntry[] = [
   {
     key: 'diagnosticAssessmentsEnabled',
     uiLabel: 'Placement diagnostic',
+    siteGated: true,
     uiDefaultOn: false,
     uiShard: 'c',
   },
@@ -341,6 +350,7 @@ export const COURSE_FEATURE_MATRIX: readonly CourseFeatureMatrixEntry[] = [
   {
     key: 'srsEnabled',
     uiLabel: 'Spaced repetition (review)',
+    siteGated: true,
     uiDefaultOn: false,
     uiShard: 'c',
   },

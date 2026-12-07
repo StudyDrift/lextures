@@ -31,5 +31,8 @@
   "billing.checkout.success.ready.homeschoolIncludes": "Your account now has access to every paid course in the course marketplace.",
   "billing.plan.includes": "Includes every paid course in the course marketplace for your account while the plan is active. Cancel any time from this page.",
   "billing.plan.includesActive": "Your plan includes every paid course in the course marketplace for your account while it is active.",
-  "billing.plan.browseMarketplace": "Browse the marketplace"
+  "billing.plan.browseMarketplace": "Browse the marketplace",
+  "billing.disabled.body": "Billing isn't set up on this site yet.",
+  "billing.disabled.familyBody": "There's nothing to pay here right now. You can compare family plans on our pricing page.",
+  "billing.disabled.pricingLink": "See plans and pricing"
 }

@@ -2,7 +2,6 @@ package httpserver
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -12,6 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/lextures/lextures/server/internal/apierr"
 	"github.com/lextures/lextures/server/internal/repos/homeschoolrecords"
+	"github.com/lextures/lextures/server/internal/repos/organization"
+	"github.com/lextures/lextures/server/internal/repos/parentlinks"
 	"github.com/lextures/lextures/server/internal/repos/user"
 	hsvc "github.com/lextures/lextures/server/internal/service/homeschoolrecords"
 )
@@ -25,6 +26,8 @@ func (d Deps) registerParentRecordsRoutes(r chi.Router) {
 	r.Delete("/api/v1/parent/students/{sid}/records/hours/{entryId}", d.handleParentStudentHoursDelete())
 	r.Get("/api/v1/parent/students/{sid}/records/hours/export.csv", d.handleParentStudentHoursExportCSV())
 	r.Get("/api/v1/parent/students/{sid}/records/hours/export.pdf", d.handleParentStudentHoursExportPDF())
+	r.Get("/api/v1/parent/students/{sid}/records/transcript", d.handleParentStudentTranscript())
+	r.Put("/api/v1/parent/students/{sid}/records/transcript/credits/{courseId}", d.handleParentStudentTranscriptCredits())
 	r.Get("/api/v1/parent/students/{sid}/records/transcript.pdf", d.handleParentStudentTranscriptPDF())
 	r.Get("/api/v1/parent/students/{sid}/records/submissions", d.handleParentStudentRecordSubmissions())
 	r.Post("/api/v1/parent/students/{sid}/records/portfolio", d.handleParentStudentPortfolioExport())
@@ -77,8 +80,67 @@ func (d Deps) resolveSchoolYearWindow(w http.ResponseWriter, r *http.Request, pa
 		win = hsvc.WindowForYear(settings, startYear)
 		return settings, win, true
 	}
-	win = hsvc.CurrentSchoolYear(settings, time.Now().UTC())
+	win = hsvc.CurrentSchoolYear(settings, d.familyNow(r, parentID))
 	return settings, win, true
+}
+
+// requireRecordsOwner admits any signed-in family account to its own records settings, even
+// before the first learner is added (C2). Managed learners and system users are refused.
+func (d Deps) requireRecordsOwner(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	uid, ok := d.meUserID(w, r)
+	if !ok {
+		return uuid.UUID{}, false
+	}
+	row, err := user.FindByID(r.Context(), d.Pool, uid)
+	if err != nil {
+		apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to load user.")
+		return uuid.UUID{}, false
+	}
+	if row == nil || row.AccountType == user.AccountTypeManaged || row.AccountType == user.AccountTypeSystem {
+		apierr.WriteJSON(w, http.StatusForbidden, apierr.CodeForbidden, "Parent account required.")
+		return uuid.UUID{}, false
+	}
+	return uid, true
+}
+
+// familyLocation is the parent's saved time zone, used for dates on records and exports (C8).
+func (d Deps) familyLocation(r *http.Request, parentID uuid.UUID) *time.Location {
+	tz, err := user.GetTimezone(r.Context(), d.Pool, parentID)
+	if err != nil {
+		return time.UTC
+	}
+	return hsvc.FamilyLocation(tz)
+}
+
+// familyNow is the current time in the family's time zone.
+func (d Deps) familyNow(r *http.Request, parentID uuid.UUID) time.Time {
+	return time.Now().In(d.familyLocation(r, parentID))
+}
+
+// recordsSettingsJSON is the shared GET/PUT settings payload.
+func (d Deps) recordsSettingsJSON(r *http.Request, parentID uuid.UUID, s homeschoolrecords.Settings) (map[string]any, error) {
+	loc := d.familyLocation(r, parentID)
+	now := time.Now().In(loc)
+	win := hsvc.CurrentSchoolYear(s, now)
+	hasLearners := false
+	if oid, err := organization.OrgIDForUser(r.Context(), d.Pool, parentID); err == nil {
+		has, err := parentlinks.HasChildren(r.Context(), d.Pool, parentID, oid)
+		if err != nil {
+			return nil, err
+		}
+		hasLearners = has
+	}
+	return map[string]any{
+		"schoolName":           s.SchoolName,
+		"schoolYearStartMonth": s.SchoolYearStartMonth,
+		"schoolYearStartDay":   s.SchoolYearStartDay,
+		"currentSchoolYear":    win.Label,
+		"currentFrom":          win.From.Format("2006-01-02"),
+		"currentTo":            win.To.Format("2006-01-02"),
+		"timeZone":             loc.String(),
+		"today":                now.Format("2006-01-02"),
+		"hasLearners":          hasLearners,
+	}, nil
 }
 
 func (d Deps) loadStudentDisplayName(r *http.Request, studentID uuid.UUID) string {
@@ -112,7 +174,7 @@ func hoursEntryJSON(e *homeschoolrecords.HoursEntry) map[string]any {
 
 func (d Deps) handleGetParentRecordsSettings() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		parentID, _, ok := d.requireParentViewer(w, r)
+		parentID, ok := d.requireRecordsOwner(w, r)
 		if !ok {
 			return
 		}
@@ -121,21 +183,18 @@ func (d Deps) handleGetParentRecordsSettings() http.HandlerFunc {
 			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to load records settings.")
 			return
 		}
-		win := hsvc.CurrentSchoolYear(s, time.Now().UTC())
-		writeJSON(w, http.StatusOK, map[string]any{
-			"schoolName":           s.SchoolName,
-			"schoolYearStartMonth": s.SchoolYearStartMonth,
-			"schoolYearStartDay":   s.SchoolYearStartDay,
-			"currentSchoolYear":    win.Label,
-			"currentFrom":          win.From.Format("2006-01-02"),
-			"currentTo":            win.To.Format("2006-01-02"),
-		})
+		out, err := d.recordsSettingsJSON(r, parentID, s)
+		if err != nil {
+			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to load records settings.")
+			return
+		}
+		writeJSON(w, http.StatusOK, out)
 	}
 }
 
 func (d Deps) handlePutParentRecordsSettings() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		parentID, _, ok := d.requireParentViewer(w, r)
+		parentID, ok := d.requireRecordsOwner(w, r)
 		if !ok {
 			return
 		}
@@ -174,15 +233,12 @@ func (d Deps) handlePutParentRecordsSettings() http.HandlerFunc {
 			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to save records settings.")
 			return
 		}
-		win := hsvc.CurrentSchoolYear(s, time.Now().UTC())
-		writeJSON(w, http.StatusOK, map[string]any{
-			"schoolName":           s.SchoolName,
-			"schoolYearStartMonth": s.SchoolYearStartMonth,
-			"schoolYearStartDay":   s.SchoolYearStartDay,
-			"currentSchoolYear":    win.Label,
-			"currentFrom":          win.From.Format("2006-01-02"),
-			"currentTo":            win.To.Format("2006-01-02"),
-		})
+		out, err := d.recordsSettingsJSON(r, parentID, s)
+		if err != nil {
+			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to load records settings.")
+			return
+		}
+		writeJSON(w, http.StatusOK, out)
 	}
 }
 
@@ -387,7 +443,7 @@ func (d Deps) handleParentStudentHoursExportPDF() http.HandlerFunc {
 		}
 		b, err := hsvc.BuildHoursLogPDF(hsvc.HoursLogPDFInput{
 			SchoolName: settings.SchoolName, StudentName: d.loadStudentDisplayName(r, studentID),
-			SchoolYear: win.Label, From: log.From, To: log.To, GeneratedAt: time.Now().UTC(), Log: log,
+			SchoolYear: win.Label, From: log.From, To: log.To, GeneratedAt: d.familyNow(r, parentID), Log: log,
 		})
 		if err != nil {
 			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to build PDF.")
@@ -395,37 +451,6 @@ func (d Deps) handleParentStudentHoursExportPDF() http.HandlerFunc {
 		}
 		w.Header().Set("Content-Type", "application/pdf")
 		w.Header().Set("Content-Disposition", `attachment; filename="hours-log.pdf"`)
-		w.Header().Set("Content-Length", strconv.Itoa(len(b)))
-		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(b)
-	}
-}
-
-func (d Deps) handleParentStudentTranscriptPDF() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		parentID, _, studentID, ok := d.parentRecordsAuth(w, r)
-		if !ok {
-			return
-		}
-		settings, win, ok := d.resolveSchoolYearWindow(w, r, parentID)
-		if !ok {
-			return
-		}
-		courses, err := homeschoolrecords.ListTranscriptCourses(r.Context(), d.Pool, studentID, win.From, win.To)
-		if err != nil {
-			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to load transcript courses.")
-			return
-		}
-		b, err := hsvc.BuildTranscriptPDF(hsvc.TranscriptPDFInput{
-			SchoolName: settings.SchoolName, StudentName: d.loadStudentDisplayName(r, studentID),
-			SchoolYear: win.Label, GeneratedAt: time.Now().UTC(), Courses: courses,
-		})
-		if err != nil {
-			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to build transcript PDF.")
-			return
-		}
-		w.Header().Set("Content-Type", "application/pdf")
-		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="transcript-%s.pdf"`, win.Label))
 		w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(b)
@@ -523,7 +548,7 @@ func (d Deps) handleParentStudentPortfolioExport() http.HandlerFunc {
 		}
 		pdfBytes, err := hsvc.BuildPortfolioPDF(hsvc.PortfolioPDFInput{
 			SchoolName: settings.SchoolName, StudentName: d.loadStudentDisplayName(r, studentID),
-			SchoolYear: win.Label, GeneratedAt: time.Now().UTC(),
+			SchoolYear: win.Label, GeneratedAt: d.familyNow(r, parentID),
 			Samples: samples, HoursTotals: log.TotalsBySubject, TotalHours: log.TotalHours,
 		})
 		if err != nil {

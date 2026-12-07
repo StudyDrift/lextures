@@ -15,11 +15,15 @@ import { syncUserLocale } from '../lib/sync-user-locale'
 import { normalizeOrgSlug } from '../lib/org-slug'
 import {
   authCardClass,
-  authFieldClass,
+  authErrorTextClass,
   authMutedLinkClass,
   authOutlineButtonClass,
   authPrimaryButtonClass,
+  authSubtitleClass,
+  authTitleClass,
 } from '../components/auth/auth-field-classes'
+import { validateEmail, validatePasswordPresent } from '../components/auth/auth-validation'
+import { Button, Field, Input, PasswordInput } from '../components/ui'
 import { MagicLinkRequestForm } from '../components/auth/magic-link-request-form'
 import { PublicAuthShell } from '../components/auth/public-auth-shell'
 import { AuthLegalNotice } from '../components/auth/auth-legal-notice'
@@ -42,6 +46,8 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [message, setMessage] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
   // Rate-limit (plan 17.6): count failed attempts and honour 429 Retry-After.
   const [failedAttempts, setFailedAttempts] = useState(0)
   const [retryAfter, setRetryAfter] = useState(0)
@@ -122,10 +128,18 @@ export default function Login() {
     return <Navigate to={pickPostAuthPath(from)} replace />
   }
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (orgSlug && orgLookupError) return
     if (retryAfter > 0) return
+    const emailKey = validateEmail(email)
+    const passwordKey = validatePasswordPresent(password)
+    setEmailError(emailKey ? t(emailKey) : null)
+    setPasswordError(passwordKey ? t(passwordKey) : null)
+    if (emailKey || passwordKey) {
+      e.currentTarget.querySelector<HTMLInputElement>(emailKey ? '#email' : '#password')?.focus()
+      return
+    }
     setStatus('loading')
     setMessage(null)
     try {
@@ -201,21 +215,19 @@ export default function Login() {
         <div className="mb-5 flex justify-center px-2">
           <BrandLogo className="mx-auto h-14 w-auto max-w-[min(100%,240px)] object-contain" />
         </div>
-        <h1 className="lex-auth-display text-[1.7rem] leading-snug text-stone-900">
-          {t('auth.login.title')}
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-fg-muted">{subtitle}</p>
+        <h1 className={authTitleClass}>{t('auth.login.title')}</h1>
+        <p className={authSubtitleClass}>{subtitle}</p>
         {orgSlug && (
-          <p className="mt-2 text-xs text-stone-500">
+          <p className="mt-2 text-xs text-fg-muted">
             {t('auth.login.orgSlugLabel')}:{' '}
-            <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono dark:bg-surface-overlay">{orgSlug}</code>
+            <code className="rounded bg-surface-sunken px-1.5 py-0.5 font-mono">{orgSlug}</code>
           </p>
         )}
       </header>
 
       <div className={authCardClass}>
         {orgLookupError ? (
-          <p className="text-sm text-rose-600 dark:text-rose-400" role="alert">
+          <p className={authErrorTextClass} role="alert">
             {orgLookupError}
           </p>
         ) : (
@@ -235,49 +247,47 @@ export default function Login() {
               </div>
             )}
             {saml?.enabled && saml.idp?.forceSaml && (
-              <p className="mb-4 text-center text-sm text-stone-600 dark:text-fg-muted">
+              <p className="mb-4 text-center text-sm text-fg-muted">
                 {t('auth.login.ssoRequired')}
               </p>
             )}
             {!saml?.idp?.forceSaml && (
-              <form className="space-y-5" onSubmit={onSubmit}>
-                <div>
-                  <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-stone-800 dark:text-fg-default">
-                    {t('auth.login.email')}
-                  </label>
-                  <input
+              <form className="space-y-5" onSubmit={onSubmit} noValidate>
+                <Field htmlFor="email" label={t('auth.login.email')} error={emailError ?? undefined}>
+                  <Input
                     id="email"
                     name="username"
                     type="email"
                     autoComplete="username"
                     autoFocus
-                    required
+                    aria-required
                     spellCheck={false}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={authFieldClass}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      if (emailError) setEmailError(null)
+                    }}
                     placeholder={t('auth.login.emailPlaceholder')}
                   />
-                </div>
+                </Field>
                 <div>
-                  <label
-                    htmlFor="password"
-                    className="mb-1.5 block text-sm font-medium text-stone-800 dark:text-fg-default"
-                  >
-                    {t('auth.login.password')}
-                  </label>
-                  <input
-                    id="password"
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    // UX.5 FR-16/FR-18: never block paste — password managers depend on it.
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className={authFieldClass}
-                    placeholder="••••••••"
-                  />
+                  <Field htmlFor="password" label={t('auth.login.password')} error={passwordError ?? undefined}>
+                    {/* UX.5 FR-16/FR-18: never block paste — password managers depend on it. */}
+                    <PasswordInput
+                      id="password"
+                      name="password"
+                      autoComplete="current-password"
+                      aria-required
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value)
+                        if (passwordError) setPasswordError(null)
+                      }}
+                      showLabel={t('auth.password.show')}
+                      hideLabel={t('auth.password.hide')}
+                      placeholder="••••••••"
+                    />
+                  </Field>
                   <div className="mt-2 text-end">
                     <Link
                       to={authHandoffHref('/forgot-password', from)}
@@ -290,14 +300,15 @@ export default function Login() {
                 </div>
 
                 {message && (
-                  <p className="text-sm text-rose-600 dark:text-rose-400" role="alert">
+                  <p className={authErrorTextClass} role="alert">
                     {message}
                   </p>
                 )}
 
-                <button
+                <Button
                   type="submit"
-                  disabled={status === 'loading' || retryAfter > 0}
+                  loading={status === 'loading'}
+                  disabled={retryAfter > 0}
                   className={authPrimaryButtonClass}
                 >
                   {status === 'loading'
@@ -305,14 +316,14 @@ export default function Login() {
                     : retryAfter > 0
                       ? t('auth.login.rateLimited', { seconds: retryAfter })
                       : t('auth.login.submit')}
-                </button>
+                </Button>
               </form>
             )}
 
             {!saml?.idp?.forceSaml && <MagicLinkRequestForm redirectTo={from} defaultEmail={email} />}
 
             {!saml?.idp?.forceSaml && (
-              <p className="mt-6 text-center text-sm text-stone-600 dark:text-fg-muted">
+              <p className="mt-6 text-center text-sm text-fg-muted">
                 {t('auth.login.newHere')}{' '}
                 <Link to={authHandoffHref('/signup', from)} state={{ from }} className={authMutedLinkClass}>
                   {t('auth.login.createAccount')}

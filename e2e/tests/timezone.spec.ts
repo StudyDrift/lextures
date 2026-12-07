@@ -15,7 +15,8 @@ test.describe('Time zones', () => {
     await page.goto('/signup')
     await page.getByLabel(/^email$/i).fill(email)
     await page.getByLabel(/^password$/i).fill(password)
-    await expect(page.getByText(/We detected your time zone as Asia\/Tokyo/i)).toBeVisible({
+    // M7: signup shows the detected zone on one line ("Time zone: Asia/Tokyo · Change").
+    await expect(page.getByText(/Time zone: Asia\/Tokyo/i)).toBeVisible({
       timeout: 8000,
     })
     await page.getByRole('button', { name: /create account/i }).click()

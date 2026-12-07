@@ -20,7 +20,7 @@ const OutlineSystemPrompt = `You write a short starter course for a homeschool f
 Respond with ONLY valid JSON (no markdown fences).
 
 Shape:
-{"title":"","summary":"","estimatedMinutes":45,"standards":["CODE"],"modules":[{"title":"","pages":[{"title":"","markdown":""}]}]}
+{"title":"","summary":"","goal":"","estimatedMinutes":45,"standards":["CODE"],"modules":[{"title":"","pages":[{"title":"","markdown":""}]}],"quiz":[{"prompt":"","choices":["",""],"correctIndex":0}]}
 
 Rules:
 - 2 modules, 2 pages each, unless the topic truly needs 3 modules.
@@ -28,7 +28,10 @@ Rules:
 - Match the grade band's reading level. K-2 uses short sentences.
 - estimatedMinutes is between 30 and 90.
 - standards may be an empty array when you are not sure of a code.
-- The family will edit the result, so teach one clear idea per page.`
+- The family will edit the result, so teach one clear idea per page.
+- markdown is read by the learner. Do not include notes to the parent or teacher.
+- goal is one learner goal in a short sentence.
+- quiz has 3 to 5 auto-graded questions that the pages answer. Each has 2 to 4 choices and exactly one correct answer; correctIndex is its zero-based index. For true/false use choices ["True","False"]. Answers must be factually correct for the grade band.`
 
 // TemplateCourse clones the curated starter for a band and subject and weaves in an optional focus.
 func TemplateCourse(band, subject, focus string) (Course, error) {
@@ -72,9 +75,16 @@ func ApplyFocus(c Course, focus string) Course {
 	return c
 }
 
+type aiQuizQuestion struct {
+	Prompt       string   `json:"prompt"`
+	Choices      []string `json:"choices"`
+	CorrectIndex *int     `json:"correctIndex"`
+}
+
 type aiOutline struct {
 	Title            string   `json:"title"`
 	Summary          string   `json:"summary"`
+	Goal             string   `json:"goal"`
 	EstimatedMinutes int      `json:"estimatedMinutes"`
 	Standards        []string `json:"standards"`
 	Modules          []struct {
@@ -84,6 +94,42 @@ type aiOutline struct {
 			Markdown string `json:"markdown"`
 		} `json:"pages"`
 	} `json:"modules"`
+	Quiz []aiQuizQuestion `json:"quiz"`
+}
+
+const (
+	minQuizQuestions = 2
+	maxQuizQuestions = 6
+)
+
+// parseQuiz keeps well-formed questions; a course needs at least minQuizQuestions.
+func parseQuiz(in []aiQuizQuestion) ([]QuizQuestion, error) {
+	out := make([]QuizQuestion, 0, len(in))
+	for _, q := range in {
+		prompt := trimRunes(strings.TrimSpace(q.Prompt), 500)
+		if prompt == "" || q.CorrectIndex == nil || len(q.Choices) < 2 || len(q.Choices) > 4 {
+			continue
+		}
+		choices := make([]string, 0, len(q.Choices))
+		for _, c := range q.Choices {
+			c = trimRunes(strings.TrimSpace(c), 200)
+			if c == "" {
+				break
+			}
+			choices = append(choices, c)
+		}
+		if len(choices) != len(q.Choices) || *q.CorrectIndex < 0 || *q.CorrectIndex >= len(choices) {
+			continue
+		}
+		out = append(out, QuizQuestion{Prompt: prompt, Choices: choices, Correct: *q.CorrectIndex})
+		if len(out) == maxQuizQuestions {
+			break
+		}
+	}
+	if len(out) < minQuizQuestions {
+		return nil, fmt.Errorf("outline needs at least %d quiz questions", minQuizQuestions)
+	}
+	return out, nil
 }
 
 // ParseOutline turns model JSON into a course for the requested band and subject.
@@ -135,6 +181,13 @@ func ParseOutline(raw, band, subject string) (Course, error) {
 		}
 		course.Modules = append(course.Modules, Module{Title: mt, Pages: pages})
 	}
+	quiz, err := parseQuiz(parsed.Quiz)
+	if err != nil {
+		return Course{}, err
+	}
+	course.Goal = trimRunes(strings.TrimSpace(parsed.Goal), maxFocusRunes)
+	last := &course.Modules[len(course.Modules)-1]
+	last.Quiz = quickCheck(quiz)
 	return course, nil
 }
 

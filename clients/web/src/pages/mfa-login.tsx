@@ -2,6 +2,16 @@ import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '../components/brand-logo'
+import {
+  authCardClass,
+  authErrorTextClass,
+  authMutedLinkClass,
+  authPrimaryButtonClass,
+  authSubtitleClass,
+  authTitleClass,
+} from '../components/auth/auth-field-classes'
+import { PublicAuthShell } from '../components/auth/public-auth-shell'
+import { Button, Field, Input } from '../components/ui'
 import { applyAuthTokenResponse } from '../lib/session-tokens'
 import { pickPostAuthPath, returnPathFromAuthLocation } from '../lib/post-auth-redirect'
 import { apiUrl } from '../lib/api'
@@ -263,158 +273,148 @@ export default function MfaLogin() {
       : 'Enter the code from your authenticator app, use a passkey, or a backup code.'
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-surface-base px-4 py-12">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(99,102,241,0.12),transparent)]"
-        aria-hidden
-      />
-      <div className="relative z-10 w-full max-w-md">
-        <header className="mb-10 text-center">
-          <div className="mb-6 flex justify-center px-2">
-            <BrandLogo />
+    <PublicAuthShell>
+      <header className="mb-8 text-center">
+        <div className="mb-5 flex justify-center px-2">
+          <BrandLogo className="mx-auto h-14 w-auto max-w-[min(100%,240px)] object-contain" />
+        </div>
+        <h1 className={authTitleClass}>{title}</h1>
+        <p className={authSubtitleClass}>{subtitle}</p>
+      </header>
+
+      <div className={authCardClass}>
+        {mfaFlow.mode === 'setup' && !totpQrUrl && (
+          <div className="mb-6 space-y-3">
+            <p className="text-sm text-fg-muted">Choose how to add two-factor authentication.</p>
+            {/* UX.5 FR-17 — passkey is a first-class primary alternative (no cognitive test). */}
+            <Button
+              onClick={() => void runPasskeyCeremony()}
+              loading={webauthnBusy}
+              className={authPrimaryButtonClass}
+            >
+              {webauthnBusy ? 'Waiting for passkey…' : 'Register a passkey'}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => void startTotpEnrol()}
+              disabled={status === 'loading'}
+              className={authPrimaryButtonClass}
+            >
+              Use authenticator app (QR code)
+            </Button>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-fg-default">{title}</h1>
-          <p className="mt-2 text-sm text-fg-muted">{subtitle}</p>
-        </header>
+        )}
 
-        <div className="rounded-2xl border border-border-default bg-surface-raised p-8 shadow-sm shadow-slate-900/5">
-          {mfaFlow.mode === 'setup' && !totpQrUrl && (
-            <div className="mb-6 space-y-3">
-              <p className="text-sm text-fg-muted">Choose how to add two-factor authentication.</p>
-              {/* UX.5 FR-17 — passkey is a first-class primary alternative (no cognitive test). */}
-              <button
-                type="button"
-                onClick={() => void runPasskeyCeremony()}
-                disabled={webauthnBusy}
-                className="flex w-full items-center justify-center rounded-xl bg-accent-solid px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-[background-color,color,border-color] hover:bg-indigo-500 disabled:opacity-60"
-              >
-                {webauthnBusy ? 'Waiting for passkey…' : 'Register a passkey'}
-              </button>
-              <button
-                type="button"
-                onClick={() => void startTotpEnrol()}
-                disabled={status === 'loading'}
-                className="flex w-full items-center justify-center rounded-xl border border-border-default bg-surface-raised px-4 py-2.5 text-sm font-semibold text-fg-default shadow-sm transition-[background-color,color,border-color] hover:border-indigo-300 hover:bg-surface-base disabled:opacity-60"
-              >
-                Use authenticator app (QR code)
-              </button>
-            </div>
-          )}
+        {mfaFlow.mode === 'setup' && totpQrUrl && (
+          <div className="mb-6 text-center">
+            <p className="mb-3 text-sm text-fg-muted">Scan this QR code with your authenticator app.</p>
+            <img
+              src={totpQrUrl}
+              alt="QR code for authenticator enrolment"
+              className="mx-auto h-48 w-48 rounded-lg border border-border-default"
+            />
+          </div>
+        )}
 
-          {mfaFlow.mode === 'setup' && totpQrUrl && (
-            <div className="mb-6 text-center">
-              <p className="mb-3 text-sm text-fg-muted">Scan this QR code with your authenticator app.</p>
-              <img
-                src={totpQrUrl}
-                alt="QR code for authenticator enrolment"
-                className="mx-auto h-48 w-48 rounded-lg border border-border-default"
-              />
-            </div>
-          )}
-
-          {mfaFlow.mode === 'challenge' && (
-            <div className="mb-6 space-y-3">
-              <button
-                type="button"
-                onClick={() => void runPasskeyCeremony()}
-                disabled={webauthnBusy}
-                data-testid="mfa-passkey-primary"
-                className="flex w-full items-center justify-center rounded-xl bg-accent-solid px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-[background-color,color,border-color] hover:bg-indigo-500 disabled:opacity-60"
-              >
-                {webauthnBusy ? 'Waiting for passkey…' : 'Use passkey'}
-              </button>
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center" aria-hidden>
-                  <div className="w-full border-t border-border-default" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-surface-raised px-2 text-fg-subtle">or enter a code</span>
-                </div>
+        {mfaFlow.mode === 'challenge' && (
+          <div className="mb-6 space-y-3">
+            <Button
+              onClick={() => void runPasskeyCeremony()}
+              loading={webauthnBusy}
+              data-testid="mfa-passkey-primary"
+              className={authPrimaryButtonClass}
+            >
+              {webauthnBusy ? 'Waiting for passkey…' : 'Use passkey'}
+            </Button>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center" aria-hidden>
+                <div className="w-full border-t border-border-default" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-surface-raised px-2 text-fg-subtle">or enter a code</span>
               </div>
             </div>
+          </div>
+        )}
+
+        <form className="space-y-5" onSubmit={onTotpSubmit} noValidate>
+          <Field
+            htmlFor="mfa-code"
+            label={mfaFlow.mode === 'setup' ? 'Confirm with 6-digit code' : 'One-time code (6 digits)'}
+          >
+            <Input
+              id="mfa-code"
+              name="one-time-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              aria-required={mfaFlow.mode === 'challenge' || totpCredId !== null}
+              // UX.5 FR-18: code stays visible for re-reading; paste is not blocked.
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              className="font-mono text-lg tracking-widest"
+              placeholder="000000"
+            />
+          </Field>
+          {message && (
+            <p className={authErrorTextClass} role="alert">
+              {message}
+            </p>
           )}
+          <Button
+            type="submit"
+            variant="secondary"
+            loading={status === 'loading'}
+            disabled={code.length !== 6}
+            className={authPrimaryButtonClass}
+          >
+            {status === 'loading' ? 'Verifying…' : mfaFlow.mode === 'setup' ? 'Confirm enrolment' : 'Continue with code'}
+          </Button>
+        </form>
 
-          <form className="space-y-5" onSubmit={onTotpSubmit}>
-            <div>
-              <label htmlFor="mfa-code" className="mb-1.5 block text-sm font-medium text-fg-muted">
-                {mfaFlow.mode === 'setup' ? 'Confirm with 6-digit code' : 'One-time code (6 digits)'}
-              </label>
-              <input
-                id="mfa-code"
-                name="one-time-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                aria-label="One-time code (6 digits)"
-                required={mfaFlow.mode === 'challenge' || totpCredId !== null}
-                // UX.5 FR-18: code stays visible for re-reading; paste is not blocked.
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="w-full rounded-xl border border-border-default bg-surface-raised px-3 py-2.5 font-mono text-lg tracking-widest text-fg-default outline-none ring-indigo-500/20 focus:border-indigo-400 focus:ring-2"
-                placeholder="000000"
-              />
-            </div>
-            {message && (
-              <p className="text-sm text-rose-600" role="status">
-                {message}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={status === 'loading' || code.length !== 6}
-              className="flex w-full items-center justify-center rounded-xl border border-border-default bg-surface-raised px-4 py-2.5 text-sm font-semibold text-fg-default shadow-sm transition-[background-color,color,border-color] hover:border-indigo-300 hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {status === 'loading' ? 'Verifying…' : mfaFlow.mode === 'setup' ? 'Confirm enrolment' : 'Continue with code'}
-            </button>
-          </form>
-
-          {mfaFlow.mode === 'challenge' && (
-            <>
-              {!showBackup ? (
-                <button
-                  type="button"
-                  className="mt-4 text-sm font-medium text-accent-fg hover:text-indigo-500"
-                  onClick={() => setShowBackup(true)}
-                >
-                  Use a backup code instead
-                </button>
-              ) : (
-                <form className="mt-4 space-y-3" onSubmit={onBackupSubmit}>
-                  <label htmlFor="backup" className="block text-sm font-medium text-fg-muted">
-                    Backup code
-                  </label>
-                  <input
+        {mfaFlow.mode === 'challenge' && (
+          <>
+            {!showBackup ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-4 px-1 text-accent-fg hover:bg-transparent hover:underline"
+                onClick={() => setShowBackup(true)}
+              >
+                Use a backup code instead
+              </Button>
+            ) : (
+              <form className="mt-4 space-y-3" onSubmit={onBackupSubmit} noValidate>
+                <Field htmlFor="backup" label="Backup code">
+                  <Input
                     id="backup"
                     type="text"
-                    className="w-full rounded-xl border border-border-default bg-surface-raised px-3 py-2.5 font-mono text-sm text-fg-default outline-none focus:border-indigo-400 focus:ring-2"
+                    className="font-mono"
                     value={backup}
                     onChange={(e) => setBackup(e.target.value.toUpperCase())}
                     autoComplete="one-time-code"
                     spellCheck={false}
                   />
-                  <button
-                    type="submit"
-                    disabled={status === 'loading' || backup.length < 8}
-                    className="w-full rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60"
-                  >
-                    Use backup code
-                  </button>
-                </form>
-              )}
-            </>
-          )}
+                </Field>
+                <Button
+                  type="submit"
+                  loading={status === 'loading'}
+                  disabled={backup.length < 8}
+                  className={authPrimaryButtonClass}
+                >
+                  Use backup code
+                </Button>
+              </form>
+            )}
+          </>
+        )}
 
-          <p className="mt-6 text-center text-sm text-fg-muted">
-            <Link
-              to="/login"
-              className="font-medium text-accent-fg hover:text-indigo-500"
-              onClick={() => clearMfaFlow()}
-            >
-              Cancel and use a different account
-            </Link>
-          </p>
-        </div>
+        <p className="mt-6 text-center text-sm text-fg-muted">
+          <Link to="/login" className={authMutedLinkClass} onClick={() => clearMfaFlow()}>
+            Cancel and use a different account
+          </Link>
+        </p>
       </div>
-    </div>
+    </PublicAuthShell>
   )
 }

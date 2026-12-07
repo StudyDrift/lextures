@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { getAccountType } from '../../lib/auth'
-import { usePlatformFeatures } from '../../context/platform-features-context'
+import { PlatformFeaturesProvider, usePlatformFeatures } from '../../context/platform-features-context'
 import {
   fetchDiagnosticQuestions,
   fetchOnboardingStatus,
@@ -22,7 +22,20 @@ type WizardStep = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 const EXPERIENCE_LEVELS = ['beginner', 'intermediate', 'advanced'] as const satisfies readonly PriorKnowledgeLevel[]
 
+/**
+ * `/onboarding` renders outside AppShell, which is where PlatformFeaturesProvider normally lives.
+ * Without its own provider the feature context stays in its default `loading: true` state and the
+ * page never gets past "Loading onboarding…" (or redirects when the flow is off).
+ */
 export default function OnboardingPage() {
+  return (
+    <PlatformFeaturesProvider>
+      <OnboardingWizard />
+    </PlatformFeaturesProvider>
+  )
+}
+
+function OnboardingWizard() {
   const { t } = useTranslation('onboarding')
   const navigate = useNavigate()
   const location = useLocation()

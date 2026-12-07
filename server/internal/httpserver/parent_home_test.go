@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	stprog "github.com/lextures/lextures/server/internal/repos/studentprogress"
+	"github.com/lextures/lextures/server/internal/repos/user"
 )
 
 func TestParentHomeWeek_MondayStartInZone(t *testing.T) {
@@ -91,5 +92,23 @@ func TestParentHomeWeek_LocalEveningIncludesFridayDue(t *testing.T) {
 	rows := []stprog.WorkItemRow{{ItemID: uuid.New(), DueAt: &due}}
 	if got, _, _ := classifyParentHomeWork(rows, now.UTC(), start, end); len(got) != 1 {
 		t.Fatalf("due = %+v", got)
+	}
+}
+
+func TestParentListAccountAllowed(t *testing.T) {
+	cases := map[string]bool{
+		user.AccountTypeStandard: true,
+		user.AccountTypeParent:   true,
+		"":                       true,
+		user.AccountTypeManaged:  false,
+		user.AccountTypeSystem:   false,
+	}
+	for at, want := range cases {
+		if got := parentListAccountAllowed(&user.Row{AccountType: at}); got != want {
+			t.Errorf("account type %q: got %v want %v", at, got, want)
+		}
+	}
+	if parentListAccountAllowed(nil) {
+		t.Error("nil row must be refused")
 	}
 }

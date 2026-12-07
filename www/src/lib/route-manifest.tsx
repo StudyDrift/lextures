@@ -263,7 +263,7 @@ const ENGLISH_ROUTE_MANIFEST: Array<Omit<RouteDescriptor, 'locale'>> = [
     path: '/homeschool',
     title: 'Homeschool — Lextures',
     description:
-      'For parents teaching at home: add your children, assign daily lessons, and export an hours log, transcript, and portfolio. Free family account.',
+      'For parents teaching at home: add your children, assign courses, and export an hours log, transcript, and portfolio. Free family account.',
     changefreq: 'monthly',
     sitemap: true,
     priority: '0.6',

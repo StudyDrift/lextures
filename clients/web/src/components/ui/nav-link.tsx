@@ -1,5 +1,5 @@
 import { NavLink as RouterNavLink, type NavLinkProps } from 'react-router-dom'
-import { cx, focusRingClass } from './utils'
+import { cx, focusRingClass, touchRowClass } from './utils'
 
 export type UiNavLinkProps = NavLinkProps & {
   /** Visual weight for in-page / side nav. */
@@ -22,6 +22,7 @@ export function UiNavLink({
         const extra = typeof className === 'function' ? className(nav) : className
         return cx(
           'inline-flex min-h-9 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold',
+          touchRowClass,
           focusRingClass,
           variant === 'default' &&
             (nav.isActive

@@ -85,7 +85,7 @@ export default function MyPathsPage() {
   if (!ffLearningPaths && !featuresLoading) {
     return (
       <LmsPage title="My Learning Paths">
-        <EmptyState icon={Route} title="Learning paths are not enabled" body="Contact your administrator." />
+        <EmptyState icon={Route} title="Learning paths are not enabled" body="Learning paths aren't turned on for this site yet." />
       </LmsPage>
     )
   }
