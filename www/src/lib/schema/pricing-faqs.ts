@@ -22,7 +22,12 @@ export const PRICING_FAQS: FaqPair[] = [
   {
     question: 'How do homeschool accounts work?',
     answer:
-      'Sign up at self.lextures.com for a hosted individual account — $20/month for full platform access, or pay per course when you only need specific marketplace enrollments. You can also self-host the stack for free or use an institution account if your school provides access.',
+      'A parent creates a family account at self.lextures.com and adds up to 8 children by name; the children do not need email addresses. The free account includes child sign-in by PIN or pictures, the starter library, your own courses, progress and a gradebook for each child, the hours log with CSV and PDF export, the transcript PDF, the portfolio export, and free marketplace courses.',
+  },
+  {
+    question: 'What does the $20/month homeschool plan add, and is it per child?',
+    answer:
+      'The $20/month plan is per parent account, not per child. While you subscribe, your parent account has access to every paid marketplace course without buying each one separately. If you only want one or two paid courses, you can buy them one at a time instead, and a course bought that way can be assigned to a child on your account. Everything in the free family account works without a subscription.',
   },
   {
     question: 'Does AI cost extra?',

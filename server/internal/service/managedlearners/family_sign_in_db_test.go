@@ -59,7 +59,7 @@ func TestFamilySignIn_PinFlow_Pg(t *testing.T) {
 	}
 	otherID := uuid.MustParse(otherRow.ID)
 
-	dep, err := Create(ctx, pool, CreateParams{ActorID: parentID, DisplayName: "Family Kid"})
+	dep, err := Create(ctx, pool, CreateParams{ActorID: parentID, DisplayName: "Family Kid", Under13: new(bool)})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -197,11 +197,11 @@ func TestFamilySignIn_PictureAndScope_Pg(t *testing.T) {
 		t.Fatalf("other: %v", err)
 	}
 	otherID := uuid.MustParse(otherRow.ID)
-	dep, err := Create(ctx, pool, CreateParams{ActorID: parentID, DisplayName: "Picture Kid"})
+	dep, err := Create(ctx, pool, CreateParams{ActorID: parentID, DisplayName: "Picture Kid", Under13: new(bool)})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	otherDep, err := Create(ctx, pool, CreateParams{ActorID: otherID, DisplayName: "Not Yours"})
+	otherDep, err := Create(ctx, pool, CreateParams{ActorID: otherID, DisplayName: "Not Yours", Under13: new(bool)})
 	if err != nil {
 		t.Fatalf("create other: %v", err)
 	}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { apiCreateCourse, apiEnroll, apiSignup } from '../fixtures/api.js'
+import { apiCreateCourse, apiEnroll, apiSignup, UNDER_13_CONSENT } from '../fixtures/api.js'
 import { injectToken, mainNav, uniqueEmail } from '../fixtures/test.js'
 
 const API_BASE = process.env.E2E_API_URL ?? 'http://localhost:8080'
@@ -32,7 +32,7 @@ test.describe('Family progress view (#653)', () => {
 
     const depRes = await request.post(`${API_BASE}/api/v1/me/dependents`, {
       headers: { Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json' },
-      data: { displayName: 'Alex Learner', gradeLevel: '4' },
+      data: { displayName: 'Alex Learner', gradeLevel: '4', ...UNDER_13_CONSENT },
     })
     expect(depRes.ok(), await depRes.text()).toBeTruthy()
     const dependent = (await depRes.json()) as { id: string; displayName: string }

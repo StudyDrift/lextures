@@ -31,6 +31,8 @@ export function buildPricingProduct(siteOrigin?: string): JsonLdNode[] {
         name: 'Homeschool hosted',
         price: String(HOMESCHOOL_MONTHLY_USD),
         priceCurrency: 'USD',
+        description:
+          'Per parent account, not per child. Adds access to paid marketplace courses; the family account itself is free.',
         priceSpecification: {
           '@type': 'UnitPriceSpecification',
           price: String(HOMESCHOOL_MONTHLY_USD),

@@ -9,6 +9,8 @@
   "dashboard.empty.joinOrCreate": "Únete a un curso desde un enlace de invitación o crea uno si enseñas.",
   "dashboard.empty.joinOnly": "Únete a un curso desde un enlace de invitación. Cuando un instructor te agregue, los cursos aparecerán aquí.",
   "dashboard.empty.browseCourses": "Explorar cursos",
+  "dashboard.empty.addChildren": "Añade a tus hijos",
+  "dashboard.empty.starterLibrary": "Biblioteca inicial",
   "dashboard.quickLinks.ariaLabel": "Enlaces rápidos y no leídos",
   "dashboard.quickLinks.inbox": "Bandeja de entrada",
   "dashboard.quickLinks.allCourses": "Todos los cursos",

@@ -101,7 +101,7 @@ export const SUB_PROCESSORS: SubProcessor[] = [
   },
   {
     name: 'Stripe',
-    service: 'Payment processing (institutional billing)',
+    service: 'Payment processing (institutional billing and family plans)',
     dataCategories: ['billing contact', 'payment method metadata'],
     headquarters: 'US',
     dataRegion: 'US',

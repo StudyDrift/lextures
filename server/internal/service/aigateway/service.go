@@ -96,8 +96,10 @@ type Decision struct {
 type Config struct {
 	DisclosureEnabled bool
 	GDPRModuleEnabled bool
-	CoppaEnabled      bool
-	HMACSecret        string
+	// CoppaEnabled mirrors the platform COPPA workflow flag. The under-13 AI block applies
+	// whether or not it is set; it only controls how a missing user row is treated.
+	CoppaEnabled bool
+	HMACSecret   string
 }
 
 type optOutCacheEntry struct {
@@ -124,6 +126,27 @@ func Evaluate(ctx context.Context, pool *pgxpool.Pool, cfg Config, userID uuid.U
 	hash := pkgai.UserIDHash(cfg.HMACSecret, userID)
 	dec := Decision{UserIDHash: hash, Allowed: true}
 
+	// Accounts flagged as under 13 are blocked from AI unless a parent has opted them in. This
+	// runs before every other switch (including DisclosureEnabled and the platform COPPA workflow
+	// flag) because parent-created managed learners are flagged regardless of those settings.
+	if pool != nil {
+		blocked, err := coppaservice.IsCoppaAIBlocked(ctx, pool, userID)
+		// Without the COPPA workflow, an id with no user row (not a flagged account) is not an
+		// error here; with it, every lookup failure stays fail-closed as before.
+		if err != nil && (cfg.CoppaEnabled || !errors.Is(err, coppaservice.ErrNotFound)) {
+			dec.Allowed = false
+			dec.Reason = BlockServiceError
+			dec.LogBlocked = true
+			return dec, err
+		}
+		if err == nil && blocked {
+			dec.Allowed = false
+			dec.Reason = BlockCoppaAI
+			dec.LogBlocked = true
+			return dec, nil
+		}
+	}
+
 	if !cfg.DisclosureEnabled {
 		dec.OptInConfirmed = true
 		return dec, nil
@@ -141,22 +164,6 @@ func Evaluate(ctx context.Context, pool *pgxpool.Pool, cfg Config, userID uuid.U
 		dec.Reason = BlockOptOut
 		dec.LogBlocked = true
 		return dec, nil
-	}
-
-	if cfg.CoppaEnabled {
-		blocked, err := coppaservice.IsCoppaAIBlocked(ctx, pool, userID)
-		if err != nil {
-			dec.Allowed = false
-			dec.Reason = BlockServiceError
-			dec.LogBlocked = true
-			return dec, err
-		}
-		if blocked {
-			dec.Allowed = false
-			dec.Reason = BlockCoppaAI
-			dec.LogBlocked = true
-			return dec, nil
-		}
 	}
 
 	if cfg.GDPRModuleEnabled {

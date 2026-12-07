@@ -215,7 +215,7 @@ const ENGLISH_ROUTE_MANIFEST: Array<Omit<RouteDescriptor, 'locale'>> = [
     path: '/get-started',
     title: 'Get started — Lextures',
     description:
-      'Create a free Lextures account for your school or start as a homeschool learner. Self-host or use our hosted apps.',
+      'Create a free Lextures account for your school or a family account for homeschooling. Self-host or use our hosted apps.',
     changefreq: 'monthly',
     sitemap: true,
     priority: '0.8',
@@ -227,7 +227,7 @@ const ENGLISH_ROUTE_MANIFEST: Array<Omit<RouteDescriptor, 'locale'>> = [
     path: '/parents',
     title: 'Parents & guardians — Lextures',
     description:
-      "See your child's grades and due dates in one place when your district enables the Lextures parent portal.",
+      "See your child's grades and due dates when your school enables the Lextures parent portal. Teaching at home? See the homeschool page.",
     changefreq: 'monthly',
     sitemap: true,
     priority: '0.6',
@@ -263,7 +263,7 @@ const ENGLISH_ROUTE_MANIFEST: Array<Omit<RouteDescriptor, 'locale'>> = [
     path: '/homeschool',
     title: 'Homeschool — Lextures',
     description:
-      'Create or enroll in courses, practice with IRT-routed quizzes, and clear spaced-repetition reviews. Self-host free or use self.lextures.com.',
+      'For parents teaching at home: add your children, assign daily lessons, and export an hours log, transcript, and portfolio. Free family account.',
     changefreq: 'monthly',
     sitemap: true,
     priority: '0.6',
@@ -275,7 +275,7 @@ const ENGLISH_ROUTE_MANIFEST: Array<Omit<RouteDescriptor, 'locale'>> = [
     path: '/pricing',
     title: 'Pricing — Lextures',
     description:
-      'Self-host free under AGPL-3.0, homeschool plans from $20/month, and per-student institution pricing with bulk discounts.',
+      'Self-host free under AGPL-3.0. Free homeschool family account, $20/month per parent account for paid courses. Per-student school pricing.',
     changefreq: 'monthly',
     sitemap: true,
     priority: '0.8',

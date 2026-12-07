@@ -120,6 +120,11 @@ export default function CheckoutSuccessPage() {
               ? t('billing.checkout.success.ready.homeschoolDescription')
               : t('billing.checkout.success.ready.description')}
           </p>
+          {homeschoolPlan ? (
+            <p className="mt-2 text-fg-muted" data-testid="checkout-success-plan-includes">
+              {t('billing.checkout.success.ready.homeschoolIncludes')}
+            </p>
+          ) : null}
           {coupon || savedLabel ? (
             <p
               className="mt-3 text-sm text-fg-muted"

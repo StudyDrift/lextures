@@ -27,5 +27,9 @@
   "billing.plan.none": "Aucun abonnement actif",
   "billing.plan.upgrade": "Passer à Homeschool ({{price}})",
   "billing.plan.upgradeError": "Impossible de démarrer le paiement.",
-  "billing.plan.manage": "Gérer ou annuler"
+  "billing.plan.manage": "Gérer ou annuler",
+  "billing.checkout.success.ready.homeschoolIncludes": "Votre compte a désormais accès à tous les cours payants du marketplace de cours.",
+  "billing.plan.includes": "Inclut tous les cours payants du marketplace de cours pour votre compte tant que l'offre est active. Vous pouvez l'annuler à tout moment depuis cette page.",
+  "billing.plan.includesActive": "Votre offre inclut tous les cours payants du marketplace de cours pour votre compte tant qu'elle est active.",
+  "billing.plan.browseMarketplace": "Parcourir le marketplace"
 }

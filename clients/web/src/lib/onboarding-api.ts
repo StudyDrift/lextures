@@ -36,10 +36,15 @@ export type DiagnosticQuestion = {
 }
 
 export const ONBOARDING_TOPICS = [
+  // Core homeschool subjects first; each has a placement bank in
+  // server/internal/service/onboarding/onboarding.go (keep ids in sync).
+  { id: 'math', label: 'Math' },
+  { id: 'reading', label: 'Reading & Language Arts' },
+  { id: 'science', label: 'Science' },
+  { id: 'history', label: 'History & Social Studies' },
   { id: 'python', label: 'Python' },
   { id: 'javascript', label: 'JavaScript' },
   { id: 'data-science', label: 'Data Science' },
-  { id: 'math', label: 'Math' },
   { id: 'business', label: 'Business' },
   { id: 'design', label: 'Design' },
 ] as const

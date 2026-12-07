@@ -295,7 +295,7 @@ private fun ParentToggle(
             colors = SwitchDefaults.colors(checkedTrackColor = LexturesColors.Primary),
         )
         Text(
-            text = "I am registering as a parent or guardian for read-only access when my school links my account to a student.",
+            text = "My child's school uses Lextures and I only want to view their progress (read-only). Leave this off if you teach your own children at home or are learning on your own.",
             fontSize = 15.sp,
             color = textPrimary(),
             lineHeight = 20.sp,

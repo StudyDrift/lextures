@@ -3,10 +3,13 @@ package httpserver
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/lextures/lextures/server/internal/apierr"
 	"github.com/lextures/lextures/server/internal/auth"
 	"github.com/lextures/lextures/server/internal/config"
+	managedlearners "github.com/lextures/lextures/server/internal/service/managedlearners"
 )
 
 func TestManagedLearners_DisabledReturns404(t *testing.T) {
@@ -120,5 +123,22 @@ func TestManagedLearnerGuardMiddleware(t *testing.T) {
 	handler.ServeHTTP(rec4, exitReq)
 	if rec4.Code != http.StatusOK {
 		t.Fatalf("exit status %d", rec4.Code)
+	}
+}
+
+func TestWriteManagedLearnersErr_ConsentRules(t *testing.T) {
+	for _, err := range []error{
+		managedlearners.ErrAgeAnswerMissing,
+		managedlearners.ErrConsentRequired,
+		managedlearners.ErrConsentNoticeOutdated,
+	} {
+		rec := httptest.NewRecorder()
+		writeManagedLearnersErr(rec, err)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("%v: status %d", err, rec.Code)
+		}
+		if body := rec.Body.String(); !strings.Contains(body, apierr.CodeInvalidInput) {
+			t.Fatalf("%v: body %s", err, body)
+		}
 	}
 }

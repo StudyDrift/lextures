@@ -56,7 +56,7 @@ func TestParentHomeschoolRecords_Pg(t *testing.T) {
 		t.Fatalf("other: %v", err)
 	}
 
-	dep, err := managedlearners.Create(ctx, pool, managedlearners.CreateParams{ActorID: parentID, DisplayName: "Records Kid"})
+	dep, err := managedlearners.Create(ctx, pool, managedlearners.CreateParams{ActorID: parentID, DisplayName: "Records Kid", Under13: new(bool)})
 	if err != nil {
 		t.Fatalf("dependent: %v", err)
 	}

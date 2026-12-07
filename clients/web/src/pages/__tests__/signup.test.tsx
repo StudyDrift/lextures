@@ -19,7 +19,31 @@ describe('Signup', () => {
     renderWithRouter(<Signup />, { route: '/signup', path: '/signup' })
     expect(screen.getByRole('heading', { name: /create your account/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/^email$/i)).not.toHaveAttribute('placeholder', 'you@school.edu')
-    expect(screen.getByLabelText(/parent or guardian/i)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: /how will you use lextures/i })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /teaching my own children at home/i })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /my child's school uses lextures/i })).not.toBeChecked()
+  })
+
+  it('sends account_type parent only for the school view-only choice', async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    server.use(
+      http.post('http://localhost:8080/api/v1/auth/signup', async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json({ message: 'stop here' }, { status: 400 })
+      }),
+    )
+    const { user } = renderWithRouter(<Signup />, { route: '/signup', path: '/signup' })
+    await user.type(screen.getByLabelText(/^email$/i), 'new@example.com')
+    await user.type(screen.getByLabelText(/^password$/i), 'password12')
+
+    await user.click(screen.getByRole('button', { name: /create account/i }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).not.toHaveProperty('account_type')
+
+    await user.click(screen.getByRole('radio', { name: /my child's school uses lextures/i }))
+    await user.click(screen.getByRole('button', { name: /create account/i }))
+    await waitFor(() => expect(bodies).toHaveLength(2))
+    expect(bodies[1]).toMatchObject({ account_type: 'parent' })
   })
 
   it('shows Terms and Privacy consent text with links to the marketing site', () => {

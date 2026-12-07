@@ -59,7 +59,7 @@ func TestKidSafeMessaging_Pg(t *testing.T) {
 	stranger := mk("ksm-str", "Stranger")
 	parentID := uuid.MustParse(parent.ID)
 
-	dep, err := managedlearners.Create(ctx, pool, managedlearners.CreateParams{ActorID: parentID, DisplayName: "Messaging Kid"})
+	dep, err := managedlearners.Create(ctx, pool, managedlearners.CreateParams{ActorID: parentID, DisplayName: "Messaging Kid", Under13: new(bool)})
 	if err != nil {
 		t.Fatalf("dependent: %v", err)
 	}

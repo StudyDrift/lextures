@@ -44,11 +44,18 @@ export async function listDependents(): Promise<ManagedDependent[]> {
   return data.dependents ?? []
 }
 
-export async function createDependent(input: {
+type CreateDependentInput = {
   displayName: string
   gradeLevel?: string
-  under13?: boolean
-}): Promise<ManagedDependent> {
+  /** The parent's explicit answer; the server treats a missing answer as under 13. */
+  under13: boolean
+  /** Required (true) when `under13` is true: the parent agreed to the consent notice. */
+  parentalConsent?: boolean
+  /** Required when `under13` is true: version of the notice the parent was shown. */
+  consentNoticeVersion?: string
+}
+
+export async function createDependent(input: CreateDependentInput): Promise<ManagedDependent> {
   const res = await authorizedFetch('/api/v1/me/dependents', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

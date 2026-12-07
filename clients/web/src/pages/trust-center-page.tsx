@@ -308,7 +308,7 @@ export default function TrustCenterPage() {
                       notes: 'Privacy extension mapped to GDPR Art. 25 (data protection by design).',
                     },
                     { name: 'FERPA', status: 'Aligned', notes: 'Data handling follows FERPA requirements. School agreements available on request.' },
-                    { name: 'COPPA', status: 'Aligned', notes: 'Student data under 13 requires institutional agreement.' },
+                    { name: 'COPPA', status: 'Aligned', notes: 'In school accounts, student data under 13 requires an institutional agreement. In family accounts, a parent or guardian adds the child and gives consent.' },
                     { name: 'GDPR', status: 'Aligned', notes: 'DPO designated. Data Processing Addendum (DPA) available.' },
                     { name: 'WCAG 2.1 AA', status: 'In Progress', notes: 'Key workflows pass axe-core; full audit planned 2026.' },
                   ].map((row) => (

@@ -54,6 +54,7 @@ func TestSearch_ManagedLearnerWithoutEnrollment_Pg(t *testing.T) {
 		ActorID:     parentID,
 		DisplayName: "QA Hunt Kid",
 		GradeLevel:  &grade,
+		Under13:     new(bool),
 	})
 	if err != nil {
 		t.Fatalf("create: %v", err)

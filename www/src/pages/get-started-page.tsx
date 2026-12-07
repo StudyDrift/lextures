@@ -49,7 +49,7 @@ const PATHS = [
     id: 'homeschool' as Path,
     icon: House,
     title: 'Homeschool',
-    description: "I'm homeschooling, studying for a certification, or learning on my own schedule.",
+    description: "I teach my own children at home and want a family account.",
   },
   {
     id: 'school' as Path,

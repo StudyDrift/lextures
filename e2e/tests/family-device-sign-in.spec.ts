@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { apiSignup } from '../fixtures/api.js'
+import { apiSignup, UNDER_13_CONSENT } from '../fixtures/api.js'
 import { injectToken, uniqueEmail } from '../fixtures/test.js'
 
 const API_BASE = process.env.E2E_API_URL ?? 'http://localhost:8080'
@@ -24,7 +24,7 @@ test.describe('Family device learner sign-in (#771)', () => {
 
     const depRes = await request.post(`${API_BASE}/api/v1/me/dependents`, {
       headers: { ...auth, 'Content-Type': 'application/json' },
-      data: { displayName: 'Robin Learner', gradeLevel: '2' },
+      data: { displayName: 'Robin Learner', gradeLevel: '2', ...UNDER_13_CONSENT },
     })
     expect(depRes.ok(), await depRes.text()).toBeTruthy()
     const dependent = (await depRes.json()) as { id: string }

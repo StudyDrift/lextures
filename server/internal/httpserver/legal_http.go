@@ -16,12 +16,12 @@ var currentLegalVersions = map[string]struct {
 	EffectiveDate string
 }{
 	legalack.DocumentPrivacyPolicy: {
-		Version:       "2026-05-21",
-		EffectiveDate: "2026-05-21",
+		Version:       "2026-12-06",
+		EffectiveDate: "2026-12-06",
 	},
 	legalack.DocumentTermsOfService: {
-		Version:       "2026-05-21",
-		EffectiveDate: "2026-05-21",
+		Version:       "2026-12-06",
+		EffectiveDate: "2026-12-06",
 	},
 }
 

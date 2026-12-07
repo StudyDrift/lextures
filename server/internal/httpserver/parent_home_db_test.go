@@ -56,12 +56,12 @@ func TestParentHome_HomeschoolParent_Pg(t *testing.T) {
 		t.Fatalf("user: %v", err)
 	}
 
-	dep, err := managedlearners.Create(ctx, pool, managedlearners.CreateParams{ActorID: parentID, DisplayName: "Kid One"})
+	dep, err := managedlearners.Create(ctx, pool, managedlearners.CreateParams{ActorID: parentID, DisplayName: "Kid One", Under13: new(bool)})
 	if err != nil {
 		t.Fatalf("create dependent: %v", err)
 	}
 	kidID := uuid.MustParse(dep.ID)
-	dep2, err := managedlearners.Create(ctx, pool, managedlearners.CreateParams{ActorID: parentID, DisplayName: "Kid Two"})
+	dep2, err := managedlearners.Create(ctx, pool, managedlearners.CreateParams{ActorID: parentID, DisplayName: "Kid Two", Under13: new(bool)})
 	if err != nil {
 		t.Fatalf("create dependent 2: %v", err)
 	}
