@@ -38,7 +38,7 @@ export const LLMS_SECTIONS: LlmsSection[] = [
         title: 'Get started',
         path: '/get-started',
         description:
-          'How to create a free account for a school or start as a homeschool learner, hosted or self-hosted.',
+          'How to create a free account for a school or a family account for homeschooling, hosted or self-hosted.',
       },
       {
         title: 'About Lextures',
@@ -73,13 +73,13 @@ export const LLMS_SECTIONS: LlmsSection[] = [
         title: 'Homeschool',
         path: '/homeschool',
         description:
-          'How families create or enroll in courses, practice with adaptive quizzes, and self-host for free.',
+          'How a parent teaching at home adds children by name, sets up PIN or picture sign-in, assigns starter or custom courses, tracks progress, and exports an hours log, transcript, and portfolio.',
       },
       {
         title: 'Parents & guardians',
         path: '/parents',
         description:
-          'What parents can see (grades, due dates) when a district enables the Lextures parent portal.',
+          'What parents can see (grades, due dates) when a school or district enables the Lextures parent portal. Homeschool parents should use the Homeschool page instead.',
       },
     ],
   },
@@ -90,7 +90,7 @@ export const LLMS_SECTIONS: LlmsSection[] = [
         title: 'Pricing',
         path: '/pricing',
         description:
-          'Pricing for all three segments, including per-student institution bands and the homeschool free tier.',
+          'Pricing for all three segments: per-student institution bands, the free homeschool family account, and the $20/month per-parent-account plan for paid marketplace courses.',
       },
       {
         title: 'Pricing calculator',

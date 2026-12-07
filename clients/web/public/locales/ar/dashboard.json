@@ -9,6 +9,8 @@
   "dashboard.empty.joinOrCreate": "انضم إلى مقرر عبر رابط دعوة، أو أنشئ مقررًا إذا كنت تُدرّس.",
   "dashboard.empty.joinOnly": "انضم إلى مقرر عبر رابط دعوة. عندما يضيفك المدرّس، ستظهر المقررات هنا.",
   "dashboard.empty.browseCourses": "تصفّح المقررات",
+  "dashboard.empty.addChildren": "أضف أبناءك",
+  "dashboard.empty.starterLibrary": "المكتبة الأولية",
   "dashboard.quickLinks.ariaLabel": "روابط سريعة وغير مقروء",
   "dashboard.quickLinks.inbox": "صندوق الوارد",
   "dashboard.quickLinks.allCourses": "جميع المقررات",

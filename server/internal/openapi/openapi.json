@@ -13754,6 +13754,108 @@
         }
       }
     },
+    "/api/v1/me/dependents": {
+      "get": {
+        "operationId": "listManagedLearners",
+        "tags": [
+          "me"
+        ],
+        "summary": "List the caller's managed learners",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Managed learners"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "404": {
+            "description": "Managed learners are disabled"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createManagedLearner",
+        "tags": [
+          "me"
+        ],
+        "summary": "Add a managed learner",
+        "description": "The caller must say whether the child is under 13. If `under13` is absent the learner is treated as under 13. A learner who is (or is treated as) under 13 is only created when `parentalConsent` is true and `consentNoticeVersion` names the current notice for parents; the notice version and time are stored with the consent record and AI features start off for the learner.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "displayName",
+                  "under13"
+                ],
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "gradeLevel": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "relationship": {
+                    "type": "string",
+                    "enum": [
+                      "parent",
+                      "guardian",
+                      "other"
+                    ]
+                  },
+                  "under13": {
+                    "type": "boolean",
+                    "description": "The parent's explicit answer to whether the child is under 13. Treated as true when absent."
+                  },
+                  "parentalConsent": {
+                    "type": "boolean",
+                    "description": "True when the parent has agreed to the notice for parents. Required when the learner is under 13."
+                  },
+                  "consentNoticeVersion": {
+                    "type": "string",
+                    "description": "Version of the notice for parents that was shown. Must be the current version when the learner is under 13."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created managed learner"
+          },
+          "400": {
+            "description": "Invalid input, missing parental consent for a learner under 13, or consent given against a notice version that is not current"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Caller cannot manage learners"
+          },
+          "404": {
+            "description": "Managed learners are disabled"
+          },
+          "409": {
+            "description": "Managed learner limit reached"
+          }
+        }
+      }
+    },
     "/api/v1/me/dependents/courses": {
       "get": {
         "operationId": "listManagedLearnerCourses",

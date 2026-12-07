@@ -144,6 +144,17 @@ export default function BillingSettingsPage() {
               ) : (
                 <p className="mt-1 text-sm text-fg-muted">{t('billing.plan.none')}</p>
               )}
+              <p className="mt-2 max-w-prose text-sm text-fg-muted" data-testid="billing-plan-includes">
+                {activeSubscription ? t('billing.plan.includesActive') : t('billing.plan.includes')}
+                {ffCourseMarketplace ? (
+                  <>
+                    {' '}
+                    <Link to="/marketplace" className="font-medium text-accent-fg hover:underline">
+                      {t('billing.plan.browseMarketplace')}
+                    </Link>
+                  </>
+                ) : null}
+              </p>
             </div>
             {activeSubscription ? (
               <Button

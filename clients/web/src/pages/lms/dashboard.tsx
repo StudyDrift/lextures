@@ -72,6 +72,7 @@ import {
   type GradebookColumnForFinal,
 } from './gradebook/compute-course-final-percent'
 import { Button } from '../../components/ui/button'
+import { LinkButton } from '../../components/ui/link-button'
 import { DashboardCourseSectionSkeleton, DashboardLoadingSkeleton } from '../../components/ui/lms-content-skeletons'
 import { LoadReveal, StaggerReveal } from '../../components/ui/load-reveal'
 import {
@@ -375,6 +376,7 @@ function TeacherDashboard({ hasChildren }: { hasChildren: boolean }) {
     aiStudyBuddyEnabled,
     ffResearchConsent,
     ffMotionReveal,
+    ffHomeschoolManagedLearners,
   } = usePlatformFeatures()
 
   const [catalog, setCatalog] = useState<CoursePublic[] | null>(null)
@@ -805,6 +807,17 @@ function TeacherDashboard({ hasChildren }: { hasChildren: boolean }) {
               {t('dashboard.empty.browseCourses')}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
+            {/* A new homeschool parent lands here with nothing set up: point at the two next steps. */}
+            {showCourseCreateActions && ffHomeschoolManagedLearners ? (
+              <LinkButton to="/learners" variant="secondary">
+                {t('dashboard.empty.addChildren')}
+              </LinkButton>
+            ) : null}
+            {showCourseCreateActions ? (
+              <LinkButton to="/starter-library" variant="secondary">
+                {t('dashboard.empty.starterLibrary')}
+              </LinkButton>
+            ) : null}
           </div>
         </div>
       )}

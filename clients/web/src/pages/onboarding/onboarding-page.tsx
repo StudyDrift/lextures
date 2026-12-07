@@ -27,7 +27,7 @@ export default function OnboardingPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const afterOnboarding = pickPostAuthPath(returnPathFromAuthLocation(location))
-  const { ffOnboardingFlow, gdprModuleEnabled, loading: featuresLoading } = usePlatformFeatures()
+  const { ffOnboardingFlow, ffHomeschoolManagedLearners, gdprModuleEnabled, loading: featuresLoading } = usePlatformFeatures()
   const [step, setStep] = useState<WizardStep>(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -197,6 +197,14 @@ export default function OnboardingPage() {
           >
             {t('onboarding.welcome.starterLibrary')}
           </Link>
+          {ffHomeschoolManagedLearners ? (
+            <Link
+              to="/learners"
+              className="inline-flex items-center rounded-xl px-2 py-2.5 text-sm font-semibold text-accent-fg underline-offset-2 hover:underline"
+            >
+              {t('onboarding.welcome.addChildren')}
+            </Link>
+          ) : null}
         </div>
       </OnboardingShell>
     )

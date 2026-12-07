@@ -122,13 +122,14 @@ func (d Deps) handleCoppaConsentToken() http.HandlerFunc {
 // Parent role: returns all COPPA consent records for their linked children.
 func (d Deps) handleCoppaParentDashboard() http.HandlerFunc {
 	type consentOut struct {
-		ID                 string  `json:"id"`
-		StudentID          string  `json:"studentId"`
-		ParentEmail        string  `json:"parentEmail"`
-		ConsentMethod      string  `json:"consentMethod"`
-		ConsentedAt        *string `json:"consentedAt"`
-		RevokedAt          *string `json:"revokedAt"`
-		AIFeaturesEnabled  bool    `json:"aiFeaturesEnabled"`
+		ID                string  `json:"id"`
+		StudentID         string  `json:"studentId"`
+		ParentEmail       string  `json:"parentEmail"`
+		ConsentMethod     string  `json:"consentMethod"`
+		ConsentedAt       *string `json:"consentedAt"`
+		RevokedAt         *string `json:"revokedAt"`
+		AIFeaturesEnabled bool    `json:"aiFeaturesEnabled"`
+		NoticeVersion     *string `json:"noticeVersion,omitempty"`
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !d.coppaEnabled(w) {
@@ -158,6 +159,7 @@ func (d Deps) handleCoppaParentDashboard() http.HandlerFunc {
 					ParentEmail:       rec.ParentEmail,
 					ConsentMethod:     string(rec.ConsentMethod),
 					AIFeaturesEnabled: rec.AIFeaturesEnabled,
+					NoticeVersion:     rec.NoticeVersion,
 				}
 				if rec.ConsentedAt != nil {
 					s := rec.ConsentedAt.UTC().Format(time.RFC3339Nano)

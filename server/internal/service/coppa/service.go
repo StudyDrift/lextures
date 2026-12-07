@@ -57,7 +57,9 @@ type ConsentRecord struct {
 	RevokedAt         *time.Time
 	PriorRecordID     *uuid.UUID
 	AIFeaturesEnabled bool
-	CreatedAt         time.Time
+	// NoticeVersion identifies the consent notice the parent was shown (nil for older records).
+	NoticeVersion *string
+	CreatedAt     time.Time
 }
 
 // UserConsentStatus is the COPPA status of a user account.
@@ -278,6 +280,19 @@ SELECT org_id, student_id, parent_email, revoked_at, consented_at
 		}
 		return err
 	}
+	// Only a parent with an active link to this student may revoke; report other
+	// callers as not found so consent ids cannot be probed.
+	var owns bool
+	if err := pool.QueryRow(ctx, `
+SELECT EXISTS (
+  SELECT 1 FROM "user".parent_student_links
+   WHERE parent_user_id = $1 AND student_user_id = $2 AND org_id = $3 AND status = 'active'
+)`, parentUserID, studentID, orgID).Scan(&owns); err != nil {
+		return err
+	}
+	if !owns {
+		return ErrNotFound
+	}
 	if revokedAt != nil {
 		return ErrAlreadyRevoked
 	}
@@ -368,7 +383,7 @@ UPDATE "user".users
 func ListConsentRecords(ctx context.Context, pool *pgxpool.Pool, studentID uuid.UUID) ([]ConsentRecord, error) {
 	rows, err := pool.Query(ctx, `
 SELECT id, org_id, student_id, parent_email, consent_method,
-       consented_at, revoked_at, prior_record_id, ai_features_enabled, created_at
+       consented_at, revoked_at, prior_record_id, ai_features_enabled, created_at, notice_version
   FROM compliance.coppa_consents
  WHERE student_id = $1
  ORDER BY created_at DESC`, studentID)
@@ -384,7 +399,7 @@ SELECT id, org_id, student_id, parent_email, consent_method,
 		var priorID *uuid.UUID
 		if err := rows.Scan(
 			&rec.ID, &rec.OrgID, &rec.StudentID, &rec.ParentEmail, &rec.ConsentMethod,
-			&consentedAt, &revokedAt, &priorID, &rec.AIFeaturesEnabled, &rec.CreatedAt,
+			&consentedAt, &revokedAt, &priorID, &rec.AIFeaturesEnabled, &rec.CreatedAt, &rec.NoticeVersion,
 		); err != nil {
 			return nil, err
 		}

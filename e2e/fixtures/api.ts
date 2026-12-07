@@ -16,6 +16,17 @@ const apiBase = process.env.E2E_API_URL ?? 'http://localhost:8080'
 
 export type CourseFeaturePatch = Partial<Record<CourseFeatureKey, boolean>>
 
+/**
+ * Body fields for POST /api/v1/me/dependents when the learner is under 13: the explicit age
+ * answer plus parental consent to the current notice. Keep the version in step with
+ * `ManagedLearnerNoticeVersion` (server/internal/service/coppa/managed_consent.go).
+ */
+export const UNDER_13_CONSENT = {
+  under13: true,
+  parentalConsent: true,
+  consentNoticeVersion: 'managed-learner-2026-12-06',
+} as const
+
 export interface UserCredentials {
   email: string
   password: string

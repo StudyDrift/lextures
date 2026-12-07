@@ -5,7 +5,7 @@ Use this checklist before changing the effective date on the Privacy Policy or T
 ## Privacy Policy
 
 - [ ] FERPA: school official role, educational use limits, parent/student rights path
-- [ ] COPPA: under-13 consent via school, parental contact, data minimization
+- [ ] COPPA: under-13 consent via school (school accounts) or directly from the parent (family accounts), parental contact, data minimization
 - [ ] GDPR: access, erasure, portability, objection, restriction, rectification
 - [ ] CCPA/CPRA: no sale/share for cross-context ads, California request contact
 - [ ] AI: providers named when configured (Anthropic, OpenAI, OpenRouter, Azure/Bedrock/Vertex as applicable); BYOK vs platform routing; data sent; opt-out path

@@ -9,6 +9,8 @@
   "dashboard.empty.joinOrCreate": "Join a course from an invite link, or create one if you teach.",
   "dashboard.empty.joinOnly": "Join a course from an invite link. When an instructor adds you, courses will appear here.",
   "dashboard.empty.browseCourses": "Browse courses",
+  "dashboard.empty.addChildren": "Add your children",
+  "dashboard.empty.starterLibrary": "Starter library",
   "dashboard.quickLinks.ariaLabel": "Quick links and unread",
   "dashboard.quickLinks.inbox": "Inbox",
   "dashboard.quickLinks.allCourses": "All courses",

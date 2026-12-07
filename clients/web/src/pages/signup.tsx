@@ -20,8 +20,15 @@ import {
 } from '../components/auth/auth-field-classes'
 import { PublicAuthShell } from '../components/auth/public-auth-shell'
 import { AuthLegalNotice } from '../components/auth/auth-legal-notice'
+import { Radio, RadioGroup } from '../components/ui/radio'
 import { TimezoneSelector } from '../components/timezone/timezone-selector'
 import { detectBrowserTimezone } from '../lib/format'
+
+/**
+ * `standard` is the default full account (teaching at home or learning independently). `school_parent` is the
+ * read-only K-12 parent-portal account and is the only choice that sends `account_type: 'parent'`.
+ */
+type AccountKind = 'standard' | 'school_parent'
 
 export default function Signup() {
   const { t } = useTranslation('auth')
@@ -31,7 +38,7 @@ export default function Signup() {
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [registerAsParent, setRegisterAsParent] = useState(false)
+  const [accountKind, setAccountKind] = useState<AccountKind>('standard')
   const [timezone, setTimezone] = useState(() => detectBrowserTimezone())
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [message, setMessage] = useState<string | null>(null)
@@ -96,7 +103,7 @@ export default function Signup() {
           email,
           password,
           display_name: displayName || undefined,
-          account_type: registerAsParent ? 'parent' : undefined,
+          account_type: accountKind === 'school_parent' ? 'parent' : undefined,
           timezone: timezone.trim() || undefined,
         }),
       })
@@ -238,19 +245,36 @@ export default function Signup() {
               />
             </div>
 
-            <div className="flex items-start gap-3 rounded-lg border border-stone-200 bg-stone-50/80 px-3 py-3 dark:border-border-default/40">
-              <input
-                id="registerAsParent"
-                name="registerAsParent"
-                type="checkbox"
-                checked={registerAsParent}
-                onChange={(e) => setRegisterAsParent(e.target.checked)}
-                className="mt-1 h-4 w-4 shrink-0 rounded border-stone-300 text-accent-fg focus:ring-indigo-500 dark:border-border-default"
+            <RadioGroup
+              name="accountKind"
+              legend={t('auth.signup.accountKind.legend')}
+              value={accountKind}
+              onChange={(v) => setAccountKind(v === 'school_parent' ? 'school_parent' : 'standard')}
+              className="rounded-lg border border-border-default bg-surface-sunken px-3 py-3"
+            >
+              <Radio
+                value="standard"
+                label={
+                  <span className="leading-snug">
+                    {t('auth.signup.accountKind.standard')}
+                    <span className="mt-0.5 block text-xs font-normal text-fg-muted">
+                      {t('auth.signup.accountKind.standardHint')}
+                    </span>
+                  </span>
+                }
               />
-              <label htmlFor="registerAsParent" className="text-sm leading-snug text-stone-800 dark:text-fg-default">
-                {t('auth.signup.registerAsParent')}
-              </label>
-            </div>
+              <Radio
+                value="school_parent"
+                label={
+                  <span className="leading-snug">
+                    {t('auth.signup.accountKind.schoolParent')}
+                    <span className="mt-0.5 block text-xs font-normal text-fg-muted">
+                      {t('auth.signup.accountKind.schoolParentHint')}
+                    </span>
+                  </span>
+                }
+              />
+            </RadioGroup>
 
             {message && (
               <p className="text-sm text-rose-600 dark:text-rose-400" role="status">

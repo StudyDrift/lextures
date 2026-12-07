@@ -3,14 +3,14 @@ import { MARKETING_LEGAL_URLS } from './marketing-site'
 /** Keep in sync with server/internal/httpserver/legal_http.go currentLegalVersions. */
 export const LEGAL_VERSIONS = {
   privacy_policy: {
-    version: '2026-05-21',
-    effectiveDate: '2026-05-21',
-    effectiveDateLabel: 'May 21, 2026',
+    version: '2026-12-06',
+    effectiveDate: '2026-12-06',
+    effectiveDateLabel: 'December 6, 2026',
   },
   terms_of_service: {
-    version: '2026-05-21',
-    effectiveDate: '2026-05-21',
-    effectiveDateLabel: 'May 21, 2026',
+    version: '2026-12-06',
+    effectiveDate: '2026-12-06',
+    effectiveDateLabel: 'December 6, 2026',
   },
 } as const
 

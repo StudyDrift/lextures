@@ -151,18 +151,23 @@ func (d Deps) handleCreateDependent() http.HandlerFunc {
 			DisplayName  string  `json:"displayName"`
 			GradeLevel   *string `json:"gradeLevel"`
 			Relationship string  `json:"relationship"`
-			Under13      bool    `json:"under13"`
+			// Under13 is tri-state: absent is not read as "13 or older" (see managedlearners.CreateParams).
+			Under13              *bool  `json:"under13"`
+			ParentalConsent      bool   `json:"parentalConsent"`
+			ConsentNoticeVersion string `json:"consentNoticeVersion"`
 		}
 		if err := json.Unmarshal(raw, &body); err != nil {
 			apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput, "Invalid JSON body.")
 			return
 		}
 		dep, err := managedlearners.Create(r.Context(), d.Pool, managedlearners.CreateParams{
-			ActorID:      actor,
-			DisplayName:  body.DisplayName,
-			GradeLevel:   body.GradeLevel,
-			Relationship: body.Relationship,
-			Under13:      body.Under13,
+			ActorID:              actor,
+			DisplayName:          body.DisplayName,
+			GradeLevel:           body.GradeLevel,
+			Relationship:         body.Relationship,
+			Under13:              body.Under13,
+			ParentalConsent:      body.ParentalConsent,
+			ConsentNoticeVersion: body.ConsentNoticeVersion,
 		})
 		if err != nil {
 			writeManagedLearnersErr(w, err)
@@ -324,6 +329,15 @@ func writeManagedLearnersErr(w http.ResponseWriter, err error) {
 		apierr.WriteJSON(w, http.StatusNotFound, apierr.CodeNotFound, "Learner not found.")
 	case errors.Is(err, managedlearners.ErrCapExceeded):
 		apierr.WriteJSON(w, http.StatusConflict, apierr.CodeConflict, "You have reached the maximum number of managed learners.")
+	case errors.Is(err, managedlearners.ErrAgeAnswerMissing):
+		apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput,
+			"Say whether this learner is under 13. Without an answer the learner is treated as under 13, which needs your consent to the notice for parents.")
+	case errors.Is(err, managedlearners.ErrConsentRequired):
+		apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput,
+			"A learner under 13 can only be added after you read the notice for parents and give your consent.")
+	case errors.Is(err, managedlearners.ErrConsentNoticeOutdated):
+		apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput,
+			"The notice for parents has changed. Reload the page, read the current notice, and give your consent again.")
 	case errors.Is(err, managedlearners.ErrInvalidInput):
 		apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput, err.Error())
 	case errors.Is(err, managedlearners.ErrStoreDown):

@@ -27,5 +27,9 @@
   "billing.plan.none": "لا يوجد اشتراك نشط",
   "billing.plan.upgrade": "الترقية إلى Homeschool ({{price}})",
   "billing.plan.upgradeError": "تعذر بدء الدفع.",
-  "billing.plan.manage": "إدارة أو إلغاء"
+  "billing.plan.manage": "إدارة أو إلغاء",
+  "billing.checkout.success.ready.homeschoolIncludes": "أصبح حسابك يملك الآن حق الوصول إلى جميع الدورات المدفوعة في سوق الدورات.",
+  "billing.plan.includes": "تشمل جميع الدورات المدفوعة في سوق الدورات لحسابك ما دامت الخطة نشطة. يمكنك الإلغاء في أي وقت من هذه الصفحة.",
+  "billing.plan.includesActive": "تشمل خطتك جميع الدورات المدفوعة في سوق الدورات لحسابك ما دامت نشطة.",
+  "billing.plan.browseMarketplace": "تصفّح سوق الدورات"
 }

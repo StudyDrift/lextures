@@ -95,7 +95,10 @@ struct SignupView: View {
                         }
 
                         Toggle(isOn: $registerAsParent) {
-                            Text("I am registering as a parent or guardian for read-only access when my school links my account to a student.")
+                            Text("""
+                                My child's school uses Lextures and I only want to view their progress (read-only). \
+                                Leave this off if you teach your own children at home or are learning on your own.
+                                """)
                                 .font(.subheadline)
                                 .foregroundStyle(LexturesTheme.textPrimary(for: colorScheme))
                                 .fixedSize(horizontal: false, vertical: true)

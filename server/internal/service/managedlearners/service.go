@@ -39,6 +39,13 @@ var (
 	ErrFeatureDisabled = errors.New("managedlearners: feature disabled")
 	ErrStoreDown       = errors.New("managedlearners: token store unavailable")
 	ErrActorBlocked    = errors.New("managedlearners: actor cannot manage dependents")
+	// ErrAgeAnswerMissing: no under-13 answer was sent, so the learner is treated as under 13,
+	// and no parental consent accompanied the request.
+	ErrAgeAnswerMissing = errors.New("managedlearners: under-13 answer missing and no parental consent")
+	// ErrConsentRequired: the learner is under 13 and the parent has not agreed to the notice.
+	ErrConsentRequired = errors.New("managedlearners: parental consent required for a learner under 13")
+	// ErrConsentNoticeOutdated: consent was given against a notice version that is not current.
+	ErrConsentNoticeOutdated = errors.New("managedlearners: consent notice version is missing or not current")
 )
 
 // Dependent is a managed learner summary for parent UI (synthetic email redacted).
@@ -62,7 +69,34 @@ type CreateParams struct {
 	DisplayName  string
 	GradeLevel   *string
 	Relationship string
-	Under13      bool
+	// Under13 is the parent's explicit answer to "is this child under 13?". Nil means the
+	// question was not answered; the learner is then treated as under 13 (the protective
+	// default), never as 13 or older.
+	Under13 *bool
+	// ParentalConsent is the parent's separate, affirmative agreement to the consent notice.
+	// Required whenever the learner is (or is treated as) under 13.
+	ParentalConsent bool
+	// ConsentNoticeVersion is the version of the notice the parent was shown. It must match
+	// coppa.ManagedLearnerNoticeVersion when the learner is under 13.
+	ConsentNoticeVersion string
+}
+
+// resolveChildConsent applies the age and consent rules for a new managed learner. It returns
+// whether the learner is treated as under 13 and, when so, the notice version to record.
+func resolveChildConsent(p CreateParams) (under13 bool, noticeVersion string, err error) {
+	if p.Under13 != nil && !*p.Under13 {
+		return false, "", nil
+	}
+	if !p.ParentalConsent {
+		if p.Under13 == nil {
+			return true, "", ErrAgeAnswerMissing
+		}
+		return true, "", ErrConsentRequired
+	}
+	if strings.TrimSpace(p.ConsentNoticeVersion) != coppa.ManagedLearnerNoticeVersion {
+		return true, "", ErrConsentNoticeOutdated
+	}
+	return true, coppa.ManagedLearnerNoticeVersion, nil
 }
 
 // PatchParams updates mutable fields on a managed learner.
@@ -214,6 +248,10 @@ func Create(ctx context.Context, pool *pgxpool.Pool, p CreateParams) (*Dependent
 		return nil, err
 	}
 	rel := normalizeRelationship(p.Relationship)
+	under13, noticeVersion, err := resolveChildConsent(p)
+	if err != nil {
+		return nil, err
+	}
 
 	n, err := countActiveManaged(ctx, pool, p.ActorID)
 	if err != nil {
@@ -252,10 +290,9 @@ RETURNING id, linked_at
 		return nil, fmt.Errorf("managedlearners: insert link: %w", err)
 	}
 
-	coppaMinor := false
-	if p.Under13 {
-		coppaMinor = true
-		encParent, err := appcrypto.EncryptString(strings.ToLower(strings.TrimSpace(actor.Email)))
+	if under13 {
+		parentEmail := strings.ToLower(strings.TrimSpace(actor.Email))
+		encParent, err := appcrypto.EncryptString(parentEmail)
 		if err != nil {
 			return nil, fmt.Errorf("managedlearners: encrypt parent email: %w", err)
 		}
@@ -269,12 +306,13 @@ WHERE id = $1
 		if err != nil {
 			return nil, fmt.Errorf("managedlearners: flag coppa: %w", err)
 		}
-		_, err = tx.Exec(ctx, `
-INSERT INTO compliance.coppa_consents
-  (org_id, student_id, parent_email, consent_method, consented_at, ai_features_enabled)
-VALUES ($1, $2, $3, $4, NOW(), FALSE)
-`, orgID, childID, strings.ToLower(strings.TrimSpace(actor.Email)), string(coppa.ConsentMethodDirect))
-		if err != nil {
+		// AI features start off for the learner (ai_features_enabled = FALSE on the record).
+		if err := coppa.RecordDirectConsentTx(ctx, tx, coppa.DirectConsentParams{
+			OrgID:         orgID,
+			StudentID:     childID,
+			ParentEmail:   parentEmail,
+			NoticeVersion: noticeVersion,
+		}); err != nil {
 			return nil, fmt.Errorf("managedlearners: coppa consent: %w", err)
 		}
 	}
@@ -290,7 +328,7 @@ VALUES ($1, $2, $3, $4, NOW(), FALSE)
 		Relationship: rel,
 		LinkID:       linkID.String(),
 		Status:       "active",
-		CoppaMinor:   coppaMinor,
+		CoppaMinor:   under13,
 		CreatedAt:    linkedAt.UTC(),
 		SignInMethod: "none",
 	}, nil
@@ -343,7 +381,8 @@ func Patch(ctx context.Context, pool *pgxpool.Pool, p PatchParams) (*Dependent, 
 	return getDependent(ctx, pool, orgID, p.ActorID, p.DependentID)
 }
 
-// Deactivate soft-deactivates the managed user and revokes the parent link.
+// Deactivate soft-deactivates the managed user, revokes the parent link, and records withdrawal
+// of parental consent for an under-13 learner. It does not delete the learner's stored data.
 func Deactivate(ctx context.Context, pool *pgxpool.Pool, actorID, dependentID uuid.UUID) error {
 	_, orgID, err := assertCanManageDependents(ctx, pool, actorID)
 	if err != nil {
@@ -376,6 +415,10 @@ SET status = 'revoked'
 WHERE parent_user_id = $1 AND student_user_id = $2 AND org_id = $3 AND status <> 'revoked'
 `, actorID, dependentID, orgID)
 	if err != nil {
+		return err
+	}
+	// Removing an under-13 learner is how a parent withdraws consent today: record it.
+	if _, err := coppa.WithdrawConsentTx(ctx, tx, dependentID, time.Now()); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {

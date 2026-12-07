@@ -9,6 +9,8 @@
   "dashboard.empty.joinOrCreate": "Rejoignez un cours via un lien d'invitation, ou créez-en un si vous enseignez.",
   "dashboard.empty.joinOnly": "Rejoignez un cours via un lien d'invitation. Lorsqu'un enseignant vous ajoute, les cours apparaîtront ici.",
   "dashboard.empty.browseCourses": "Parcourir les cours",
+  "dashboard.empty.addChildren": "Ajoutez vos enfants",
+  "dashboard.empty.starterLibrary": "Bibliothèque de démarrage",
   "dashboard.quickLinks.ariaLabel": "Liens rapides et non lus",
   "dashboard.quickLinks.inbox": "Boîte de réception",
   "dashboard.quickLinks.allCourses": "Tous les cours",

@@ -14,12 +14,19 @@ const SELF_HOST_FEATURES = [
   'You choose which platform features to enable',
 ]
 
+const HOMESCHOOL_FREE_FEATURES = [
+  'Add up to 8 children by name — no email needed',
+  'Child sign-in by PIN or pictures on a shared family device',
+  'Starter courses by grade band and subject that you can edit',
+  'Create your own courses and enroll your children',
+  'Progress and gradebook for each child',
+  'Hours log (CSV or PDF), transcript PDF, and portfolio export',
+  'Free courses from the marketplace',
+]
+
 const HOMESCHOOL_FEATURES = [
-  'Adaptive quizzes and spaced-repetition review',
-  'Self-paced courses with progress and what-if grades',
-  'Create your own courses or enroll in shared catalogs',
-  'Web, iOS, and Android — one account across devices',
-  'Optional AI-assisted study when enabled on the instance',
+  ...HOMESCHOOL_FREE_FEATURES,
+  '$20/month adds: every paid marketplace course on your parent account',
 ]
 
 const INSTITUTION_FEATURES = [
@@ -121,8 +128,8 @@ export function PricingPage() {
           </h1>
           <p className="mx-auto mt-5 max-w-[680px] text-[18px] leading-relaxed" style={{ color: '#4a5b5d' }}>
             Lextures is AGPL-3.0 open source. Run it yourself on Postgres, open a university or
-            district account for production hosting and support, or sign up for a homeschool
-            account at self.lextures.com.
+            district account for production hosting and support, or create a free family account
+            for homeschooling at self.lextures.com.
           </p>
         </div>
         <div
@@ -168,15 +175,15 @@ export function PricingPage() {
                     </span>
                   </div>
                   <p className="mt-1 text-[15px]" style={{ color: 'var(--text-soft)' }}>
-                    or pay per course
+                    per parent account · free to start
                   </p>
                 </div>
               }
-              description="For homeschool families, certification prep, and language study — adaptive practice without running your own server."
+              description="For a parent teaching their own children. A family account is free. $20/month is per parent account, not per child, and adds access to paid marketplace courses."
               features={HOMESCHOOL_FEATURES}
               cta={
                 <a href={SITE_LINKS.homeschoolSignup} className="btn-primary w-full justify-center">
-                  Sign up
+                  Create a family account
                 </a>
               }
             />

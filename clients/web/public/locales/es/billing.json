@@ -27,5 +27,9 @@
   "billing.plan.none": "Sin suscripción activa",
   "billing.plan.upgrade": "Pasar a Homeschool ({{price}})",
   "billing.plan.upgradeError": "No se pudo iniciar el pago.",
-  "billing.plan.manage": "Gestionar o cancelar"
+  "billing.plan.manage": "Gestionar o cancelar",
+  "billing.checkout.success.ready.homeschoolIncludes": "Tu cuenta ya tiene acceso a todos los cursos de pago del marketplace de cursos.",
+  "billing.plan.includes": "Incluye todos los cursos de pago del marketplace de cursos para tu cuenta mientras el plan esté activo. Puedes cancelarlo cuando quieras desde esta página.",
+  "billing.plan.includesActive": "Tu plan incluye todos los cursos de pago del marketplace de cursos para tu cuenta mientras esté activo.",
+  "billing.plan.browseMarketplace": "Explorar el marketplace"
 }
