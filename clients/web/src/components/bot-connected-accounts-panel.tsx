@@ -103,8 +103,7 @@ export function BotConnectedAccountsPanel({ embedded = false }: Props) {
       ) : null}
       {loaded && visiblePlatforms.length === 0 ? (
         <p className="mt-4 text-sm text-fg-muted" data-testid="bot-links-unavailable">
-          Slack and Discord aren&apos;t set up on this server yet. Ask an administrator if you&apos;d
-          like to use them.
+          Slack and Discord aren&apos;t set up on this site yet.
         </p>
       ) : null}
       <ul className="mt-4 space-y-2">

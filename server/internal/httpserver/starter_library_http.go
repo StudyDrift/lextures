@@ -10,6 +10,7 @@ import (
 
 	"github.com/lextures/lextures/server/internal/apierr"
 	"github.com/lextures/lextures/server/internal/courseroles"
+	"github.com/lextures/lextures/server/internal/repos/course"
 	"github.com/lextures/lextures/server/internal/repos/organization"
 	"github.com/lextures/lextures/server/internal/repos/rbac"
 	"github.com/lextures/lextures/server/internal/repos/userai"
@@ -29,6 +30,8 @@ func (d Deps) registerStarterLibraryRoutes(r chi.Router) {
 type starterModuleSummary struct {
 	Title     string `json:"title"`
 	PageCount int    `json:"pageCount"`
+	// QuizTitle names the module's auto-graded check ("Quick check"); empty when the module has none.
+	QuizTitle string `json:"quizTitle,omitempty"`
 }
 
 type starterSummary struct {
@@ -48,9 +51,28 @@ type starterPageDTO struct {
 	Markdown string `json:"markdown"`
 }
 
+// starterQuizDTO previews a module's auto-graded check without exposing the answers.
+type starterQuizDTO struct {
+	Title         string `json:"title"`
+	QuestionCount int    `json:"questionCount"`
+}
+
 type starterModuleDTO struct {
 	Title string           `json:"title"`
 	Pages []starterPageDTO `json:"pages"`
+	Quiz  *starterQuizDTO  `json:"quiz,omitempty"`
+}
+
+// starterQuiz returns the preview of a module's quiz, or nil when it has none.
+func starterQuiz(m starterlibrary.Module) *starterQuizDTO {
+	if m.Quiz == nil || len(m.Quiz.Questions) == 0 {
+		return nil
+	}
+	title := strings.TrimSpace(m.Quiz.Title)
+	if title == "" {
+		title = "Quick check"
+	}
+	return &starterQuizDTO{Title: title, QuestionCount: len(m.Quiz.Questions)}
 }
 
 type starterDetail struct {
@@ -61,7 +83,11 @@ type starterDetail struct {
 func summarizeStarter(c starterlibrary.Course) starterSummary {
 	mods := make([]starterModuleSummary, 0, len(c.Modules))
 	for _, m := range c.Modules {
-		mods = append(mods, starterModuleSummary{Title: m.Title, PageCount: len(m.Pages)})
+		sum := starterModuleSummary{Title: m.Title, PageCount: len(m.Pages)}
+		if q := starterQuiz(m); q != nil {
+			sum.QuizTitle = q.Title
+		}
+		mods = append(mods, sum)
 	}
 	standards := c.Standards
 	if standards == nil {
@@ -87,7 +113,7 @@ func detailStarter(c starterlibrary.Course) starterDetail {
 		for _, p := range m.Pages {
 			pages = append(pages, starterPageDTO{Title: p.Title, Markdown: p.Markdown})
 		}
-		mods = append(mods, starterModuleDTO{Title: m.Title, Pages: pages})
+		mods = append(mods, starterModuleDTO{Title: m.Title, Pages: pages, Quiz: starterQuiz(m)})
 	}
 	sum := summarizeStarter(c)
 	return starterDetail{starterSummary: sum, Modules: mods}
@@ -131,15 +157,57 @@ func (d Deps) handleGetStarterCourse() http.HandlerFunc {
 }
 
 type starterUseBody struct {
-	LearnerUserID string `json:"learnerUserId"`
+	// LearnerUserID is the single-learner form; LearnerUserIDs assigns several learners at once.
+	LearnerUserID  string   `json:"learnerUserId"`
+	LearnerUserIDs []string `json:"learnerUserIds"`
 }
 
 type starterCopyResponse struct {
-	CourseCode    string `json:"courseCode"`
-	Title         string `json:"title"`
-	Source        string `json:"source,omitempty"`
-	Enrolled      bool   `json:"enrolled"`
-	LearnerUserID string `json:"learnerUserId,omitempty"`
+	CourseCode     string   `json:"courseCode"`
+	Title          string   `json:"title"`
+	Source         string   `json:"source,omitempty"`
+	Enrolled       bool     `json:"enrolled"`
+	LearnerUserID  string   `json:"learnerUserId,omitempty"`
+	LearnerUserIDs []string `json:"learnerUserIds,omitempty"`
+}
+
+// starterLearnerInputs merges the single and multi learner fields, dropping blanks and repeats.
+func starterLearnerInputs(single string, many []string) []string {
+	out := make([]string, 0, len(many)+1)
+	seen := map[string]struct{}{}
+	for _, raw := range append([]string{single}, many...) {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		if _, dup := seen[raw]; dup {
+			continue
+		}
+		seen[raw] = struct{}{}
+		out = append(out, raw)
+	}
+	return out
+}
+
+// starterLearners validates every requested learner before anything is copied.
+func (d Deps) starterLearners(w http.ResponseWriter, r *http.Request, buyer uuid.UUID, raws []string) ([]uuid.UUID, bool) {
+	ids := make([]uuid.UUID, 0, len(raws))
+	seen := map[uuid.UUID]struct{}{}
+	for _, raw := range raws {
+		id, ok := d.starterLearner(w, r, buyer, raw)
+		if !ok {
+			return nil, false
+		}
+		if id == nil {
+			continue
+		}
+		if _, dup := seen[*id]; dup {
+			continue
+		}
+		seen[*id] = struct{}{}
+		ids = append(ids, *id)
+	}
+	return ids, true
 }
 
 func (d Deps) requireCourseCreate(w http.ResponseWriter, r *http.Request, userID uuid.UUID) bool {
@@ -189,7 +257,7 @@ func (d Deps) starterLearner(w http.ResponseWriter, r *http.Request, buyer uuid.
 	return &id, true
 }
 
-func (d Deps) copyStarter(w http.ResponseWriter, r *http.Request, userID uuid.UUID, outline starterlibrary.Course, learnerRaw, source string) {
+func (d Deps) copyStarter(w http.ResponseWriter, r *http.Request, userID uuid.UUID, outline starterlibrary.Course, learnerRaws []string, source string) {
 	if d.Pool == nil {
 		apierr.WriteJSON(w, http.StatusServiceUnavailable, apierr.CodeInternal, "Database unavailable.")
 		return
@@ -197,7 +265,7 @@ func (d Deps) copyStarter(w http.ResponseWriter, r *http.Request, userID uuid.UU
 	if !d.requireCourseCreate(w, r, userID) {
 		return
 	}
-	enrollID, ok := d.starterLearner(w, r, userID, learnerRaw)
+	enrollIDs, ok := d.starterLearners(w, r, userID, learnerRaws)
 	if !ok {
 		return
 	}
@@ -211,13 +279,21 @@ func (d Deps) copyStarter(w http.ResponseWriter, r *http.Request, userID uuid.UU
 		Title:      copied.Title,
 		Source:     source,
 	}
-	if enrollID != nil {
-		if _, err := courseroles.EnrollStudentWithGrants(r.Context(), d.Pool, copied.CourseID, *enrollID, copied.CourseCode); err != nil {
-			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "The course was copied, but the learner could not be enrolled.")
+	if len(enrollIDs) > 0 {
+		// All learners are enrolled in one transaction. If that fails, the copy is removed so the
+		// parent can simply try again instead of finding a half-assigned course.
+		if err := courseroles.EnrollStudentsWithGrants(r.Context(), d.Pool, copied.CourseID, enrollIDs, copied.CourseCode); err != nil {
+			_ = course.DeleteByCode(r.Context(), d.Pool, copied.CourseCode)
+			apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal,
+				"We couldn't assign the course to your learners, so nothing was copied. Try again.")
 			return
 		}
 		resp.Enrolled = true
-		resp.LearnerUserID = enrollID.String()
+		resp.LearnerUserID = enrollIDs[0].String()
+		resp.LearnerUserIDs = make([]string, 0, len(enrollIDs))
+		for _, id := range enrollIDs {
+			resp.LearnerUserIDs = append(resp.LearnerUserIDs, id.String())
+		}
 	}
 	d.notifyCourses(userID)
 	writeJSON(w, http.StatusCreated, resp)
@@ -238,7 +314,7 @@ func (d Deps) handleUseStarterCourse() http.HandlerFunc {
 		if r.Body != nil {
 			_ = json.NewDecoder(r.Body).Decode(&body)
 		}
-		d.copyStarter(w, r, userID, outline, body.LearnerUserID, "library")
+		d.copyStarter(w, r, userID, outline, starterLearnerInputs(body.LearnerUserID, body.LearnerUserIDs), "library")
 	}
 }
 
@@ -249,10 +325,11 @@ func (d Deps) handleGenerateStarterCourse() http.HandlerFunc {
 			return
 		}
 		var body struct {
-			GradeBand     string `json:"gradeBand"`
-			Subject       string `json:"subject"`
-			Focus         string `json:"focus"`
-			LearnerUserID string `json:"learnerUserId"`
+			GradeBand      string   `json:"gradeBand"`
+			Subject        string   `json:"subject"`
+			Focus          string   `json:"focus"`
+			LearnerUserID  string   `json:"learnerUserId"`
+			LearnerUserIDs []string `json:"learnerUserIds"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			apierr.WriteJSON(w, http.StatusBadRequest, apierr.CodeInvalidInput, "Invalid JSON body.")
@@ -262,7 +339,7 @@ func (d Deps) handleGenerateStarterCourse() http.HandlerFunc {
 		if !ok {
 			return
 		}
-		d.copyStarter(w, r, userID, outline, body.LearnerUserID, source)
+		d.copyStarter(w, r, userID, outline, starterLearnerInputs(body.LearnerUserID, body.LearnerUserIDs), source)
 	}
 }
 

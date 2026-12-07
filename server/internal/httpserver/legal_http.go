@@ -1,11 +1,14 @@
 package httpserver
 
 import (
+	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/lextures/lextures/server/internal/apierr"
 	"github.com/lextures/lextures/server/internal/repos/legalack"
 )
@@ -99,4 +102,22 @@ func (d Deps) handleLegalAcknowledge() http.HandlerFunc {
 func (d Deps) registerLegalRoutes(r chi.Router) {
 	r.Get("/api/v1/legal/pending", d.handleLegalPending())
 	r.Post("/api/v1/legal/acknowledge", d.handleLegalAcknowledge())
+}
+
+// recordSignupLegalAcceptance stores acknowledgements of every current legal document for a
+// freshly created account. Failures are logged, not surfaced: the account already exists and the
+// worst case is the update banner asking the user to acknowledge again.
+func (d Deps) recordSignupLegalAcceptance(ctx context.Context, userID string) {
+	if d.Pool == nil {
+		return
+	}
+	uid, err := uuid.Parse(strings.TrimSpace(userID))
+	if err != nil {
+		return
+	}
+	for doc, cur := range currentLegalVersions {
+		if err := legalack.RecordAck(ctx, d.Pool, uid, doc, cur.Version); err != nil {
+			slog.Warn("legal.signup_ack_failed", "document", doc, "err", err)
+		}
+	}
 }

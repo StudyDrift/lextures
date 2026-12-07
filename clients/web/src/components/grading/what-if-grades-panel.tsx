@@ -115,7 +115,7 @@ export function WhatIfGradesPanel({
         >
           <p className="font-medium">What-if grades are private to you.</p>
           <p className="mt-1 text-indigo-900/90 dark:text-indigo-200/90">
-            Hypothetical scores are not saved and your instructor cannot see them. Edit scores below
+            Hypothetical scores are not saved and your teacher cannot see them. Edit scores below
             to explore scenarios.
           </p>
         </div>
@@ -148,7 +148,7 @@ export function WhatIfGradesPanel({
           </p>
         ) : (
           <p className="mt-1 text-sm text-fg-muted">
-            Weighted from assignment groups when your instructor has configured weights; otherwise
+            Weighted from assignment groups when your teacher has set up weights; otherwise
             by points earned vs points possible.
           </p>
         )}

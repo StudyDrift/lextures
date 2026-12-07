@@ -183,7 +183,14 @@ func (d Deps) handleHelpContextualArticles() http.HandlerFunc {
 		route := strings.TrimSpace(r.URL.Query().Get("route"))
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 
-		if !d.effectiveConfig().FFMarketingContent || d.Pool == nil {
+		if !d.effectiveConfig().FFMarketingContent {
+			// No in-product help center on this deployment: answer at once with no articles so the
+			// widget shows its empty state and help-center link. A 503 here was retried with
+			// backoff by the client and left the widget on "Loading…".
+			_ = json.NewEncoder(w).Encode(map[string]any{"articles": []mcservice.ContextualArticle{}})
+			return
+		}
+		if d.Pool == nil {
 			apierr.WriteJSON(w, http.StatusServiceUnavailable, apierr.CodeServiceUnavailable, "Marketing content is unavailable.")
 			return
 		}

@@ -585,7 +585,7 @@ export default function CourseModuleContentPage() {
         reason: reason.trim() || undefined,
       })
       adaptedView.showOriginal()
-      toastSaveOk('Thanks — your instructor will review this adaptation. Showing the original.')
+      toastSaveOk('Thanks — your teacher will review this adaptation. Showing the original.')
     } catch (e) {
       toastMutationError(e instanceof Error ? e.message : 'Could not submit report.')
     } finally {
@@ -814,7 +814,7 @@ export default function CourseModuleContentPage() {
         )}
 
         {!loading && !loadError && !editing && (
-          <div className="mt-8 space-y-6 text-[1.0625rem] leading-relaxed">
+          <div className="mt-8 space-y-6 text-reading">
             <ContentPageReader
               markdown={displayMarkdown}
               theme={mdTheme}

@@ -1,17 +1,29 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   authCardClass,
-  authFieldClass,
+  authErrorTextClass,
   authMutedLinkClass,
   authPrimaryButtonClass,
+  authSubtitleClass,
+  authTitleClass,
 } from '../components/auth/auth-field-classes'
+import {
+  DEFAULT_PASSWORD_POLICY,
+  isBreachedPasswordError,
+  isPasswordPolicyError,
+  validateNewPassword,
+  validatePasswordConfirm,
+} from '../components/auth/auth-validation'
+import { NewPasswordField } from '../components/auth/new-password-field'
+import { usePasswordPolicy } from '../components/auth/password-check'
 import { PublicAuthShell } from '../components/auth/public-auth-shell'
 import { BrandLogo } from '../components/brand-logo'
+import { Button, Field, PasswordInput } from '../components/ui'
 import { getAccessToken } from '../lib/auth'
 import { apiUrl } from '../lib/api'
 import { readApiErrorMessage } from '../lib/errors'
-import { passwordStrengthEnglish, passwordStrengthKey, type PasswordStrengthKey } from '../lib/password-strength'
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams()
@@ -20,57 +32,19 @@ export default function ResetPassword() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'done'>('idle')
+  const { t } = useTranslation('auth')
   const [message, setMessage] = useState<string | null>(null)
-  const [policy, setPolicy] = useState<{
-    minLength: number
-    requireUpper: boolean
-    requireLower: boolean
-    requireDigit: boolean
-    requireSpecial: boolean
-    checkHibp: boolean
-  } | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      try {
-        const res = await fetch(apiUrl('/api/v1/auth/password-policy'))
-        const raw: unknown = await res.json().catch(() => ({}))
-        if (!res.ok || cancelled) return
-        const p = raw as {
-          minLength?: number
-          requireUpper?: boolean
-          requireLower?: boolean
-          requireDigit?: boolean
-          requireSpecial?: boolean
-          checkHibp?: boolean
-        }
-        setPolicy({
-          minLength: typeof p.minLength === 'number' ? p.minLength : 8,
-          requireUpper: !!p.requireUpper,
-          requireLower: !!p.requireLower,
-          requireDigit: !!p.requireDigit,
-          requireSpecial: !!p.requireSpecial,
-          checkHibp: p.checkHibp !== false,
-        })
-      } catch {
-        /* ignore */
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const minLen = policy?.minLength ?? 8
-  const strengthKey: PasswordStrengthKey = passwordStrengthKey(password)
-  const strengthLabel = passwordStrengthEnglish(strengthKey)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [confirmError, setConfirmError] = useState<string | null>(null)
+  const [passwordBreached, setPasswordBreached] = useState(false)
+  const policy = usePasswordPolicy()
+  const effectivePolicy = policy ?? DEFAULT_PASSWORD_POLICY
 
   if (getAccessToken()) {
     return <Navigate to="/" replace />
   }
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setMessage(null)
     if (!tokenFromUrl.trim()) {
@@ -78,14 +52,12 @@ export default function ResetPassword() {
       setMessage('This page needs a valid reset link. Open the link from your email.')
       return
     }
-    if (password !== confirm) {
-      setStatus('error')
-      setMessage('Passwords do not match.')
-      return
-    }
-    if (password.length < minLen) {
-      setStatus('error')
-      setMessage(`Password must be at least ${minLen} characters.`)
+    const passwordKey = validateNewPassword(password, effectivePolicy)
+    const confirmKey = passwordKey ? null : validatePasswordConfirm(password, confirm)
+    setPasswordError(passwordKey ? t(passwordKey, { minLength: effectivePolicy.minLength }) : null)
+    setConfirmError(confirmKey ? t(confirmKey) : null)
+    if (passwordKey || confirmKey || passwordBreached) {
+      e.currentTarget.querySelector<HTMLInputElement>(confirmKey ? '#confirm' : '#password')?.focus()
       return
     }
 
@@ -104,7 +76,15 @@ export default function ResetPassword() {
       }
       if (!res.ok) {
         setStatus('error')
-        setMessage(readApiErrorMessage(raw))
+        if (isBreachedPasswordError(raw)) {
+          setPasswordBreached(true)
+          document.getElementById('password')?.focus()
+        } else if (isPasswordPolicyError(raw)) {
+          setPasswordError(readApiErrorMessage(raw))
+          document.getElementById('password')?.focus()
+        } else {
+          setMessage(readApiErrorMessage(raw))
+        }
         return
       }
       const data = raw as { message?: string }
@@ -122,10 +102,8 @@ export default function ResetPassword() {
         <div className="mb-5 flex justify-center px-2">
           <BrandLogo className="mx-auto h-14 w-auto max-w-[min(100%,240px)] object-contain" />
         </div>
-        <h1 className="lex-auth-display text-[1.7rem] leading-snug text-stone-900">
-          Set a new password
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-fg-muted">
+        <h1 className={authTitleClass}>Set a new password</h1>
+        <p className={authSubtitleClass}>
           Choose a strong password you have not used on other sites.
         </p>
       </header>
@@ -133,7 +111,7 @@ export default function ResetPassword() {
       <div className={authCardClass}>
         {status === 'done' ? (
           <div className="space-y-4 text-center">
-            <p className="text-sm text-stone-700 dark:text-fg-muted" role="status">
+            <p className="text-sm text-fg-muted" role="status">
               {message}
             </p>
             <Link to="/login" className={`inline-block text-sm ${authMutedLinkClass}`}>
@@ -141,95 +119,61 @@ export default function ResetPassword() {
             </Link>
           </div>
         ) : (
-          <form className="space-y-5" onSubmit={onSubmit}>
+          <form className="space-y-5" onSubmit={onSubmit} noValidate>
               {!tokenFromUrl.trim() && (
                 <p className="text-sm text-warning-fg" role="status">
                   Missing token. Use the link from your reset email, or request a new link from the sign-in page.
                 </p>
               )}
-              <div>
-                <label
-                  htmlFor="password"
-                  className="mb-1.5 block text-sm font-medium text-stone-800 dark:text-fg-default"
-                >
-                  New password
-                </label>
-                <ul
-                  id="password-requirements"
-                  className="mb-2 list-inside list-disc text-xs text-stone-600 dark:text-fg-muted"
-                >
-                  <li>At least {minLen} characters</li>
-                  {policy?.requireUpper ? <li>One uppercase letter</li> : null}
-                  {policy?.requireLower ? <li>One lowercase letter</li> : null}
-                  {policy?.requireDigit ? <li>One digit</li> : null}
-                  {policy?.requireSpecial ? <li>One symbol or punctuation character</li> : null}
-                  {policy == null || policy.checkHibp ? (
-                    <li>Must not appear in known public breach lists (checked securely)</li>
-                  ) : null}
-                </ul>
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={minLen}
-                  aria-invalid={status === 'error' && message != null}
-                  aria-describedby="password-requirements password-strength"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={authFieldClass}
-                  placeholder={`At least ${minLen} characters`}
-                />
-                <div id="password-strength" className="mt-2 flex items-center gap-2" aria-live="polite">
-                  <span className="text-xs font-medium text-stone-600 dark:text-fg-muted">Strength:</span>
-                  <span className="text-xs font-semibold text-stone-800 dark:text-fg-default">{strengthLabel}</span>
-                  <div className="h-1.5 flex-1 rounded-full bg-stone-200 dark:bg-neutral-700" aria-hidden>
-                    <div
-                      className={`h-full rounded-full ${ strengthKey === 'password.strength.weak' ? 'w-1/3 bg-rose-500' : strengthKey === 'password.strength.fair' ? 'w-2/3 bg-amber-500' : 'w-full bg-emerald-600' }`}
-                    />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <label
-                  htmlFor="confirm"
-                  className="mb-1.5 block text-sm font-medium text-stone-800 dark:text-fg-default"
-                >
-                  Confirm password
-                </label>
-                <input
+              <NewPasswordField
+                id="password"
+                label="New password"
+                value={password}
+                onChange={(v) => {
+                  setPassword(v)
+                  if (passwordError) setPasswordError(null)
+                }}
+                policy={policy}
+                error={passwordError}
+                breached={passwordBreached}
+                onBreachedChange={setPasswordBreached}
+              />
+              <Field htmlFor="confirm" label="Confirm password" error={confirmError ?? undefined}>
+                <PasswordInput
                   id="confirm"
                   name="confirm"
-                  type="password"
                   autoComplete="new-password"
-                  required
-                  minLength={minLen}
+                  aria-required
                   value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  className={authFieldClass}
+                  onChange={(e) => {
+                    setConfirm(e.target.value)
+                    if (confirmError) setConfirmError(null)
+                  }}
+                  showLabel={t('auth.password.show')}
+                  hideLabel={t('auth.password.hide')}
                   placeholder="Repeat password"
                 />
-              </div>
+              </Field>
 
               {message && status === 'error' && (
-                <p className="text-sm text-rose-600 dark:text-rose-400" role="status">
+                <p className={authErrorTextClass} role="alert">
                   {message}
                 </p>
               )}
 
-              <button
+              <Button
                 type="submit"
-                disabled={status === 'loading' || !tokenFromUrl.trim()}
+                loading={status === 'loading'}
+                disabled={!tokenFromUrl.trim()}
                 className={authPrimaryButtonClass}
               >
                 {status === 'loading' ? 'Updating…' : 'Update password'}
-              </button>
+              </Button>
             </form>
           )}
 
           {status !== 'done' && (
-            <p className="mt-6 text-center text-sm text-stone-600 dark:text-fg-muted">
+            <p className="mt-6 text-center text-sm text-fg-muted">
               <Link to="/login" className={authMutedLinkClass}>
                 Back to sign in
               </Link>

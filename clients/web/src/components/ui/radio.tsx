@@ -6,7 +6,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react'
-import { cx, focusRingClass } from './utils'
+import { cx, focusRingClass, touchRowClass } from './utils'
 
 type RadioGroupContextValue = {
   name: string
@@ -102,6 +102,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
       htmlFor={controlId}
       className={cx(
         'inline-flex min-h-6 cursor-pointer items-center gap-2.5 text-sm font-medium text-fg-default',
+        touchRowClass,
         isDisabled && 'cursor-not-allowed opacity-50',
       )}
     >

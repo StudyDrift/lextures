@@ -18,6 +18,8 @@ type seed struct {
 	check     string
 	unit      string
 	practice  string
+	// quiz is the auto-graded quick check at the end of the course.
+	quiz []QuizQuestion
 }
 
 func (s seed) course() Course {
@@ -29,6 +31,7 @@ func (s seed) course() Course {
 		Subject:          s.subject,
 		EstimatedMinutes: s.minutes,
 		Standards:        append([]string(nil), s.standards...),
+		Goal:             s.goal,
 		Modules: []Module{
 			{
 				Title: s.unit,
@@ -43,6 +46,7 @@ func (s seed) course() Course {
 					{Title: "Try it", Markdown: tryIt(s)},
 					{Title: "Check what stuck", Markdown: checkIt(s)},
 				},
+				Quiz: quickCheck(s.quiz),
 			},
 		},
 	}
@@ -53,9 +57,8 @@ func startHere(s seed) string {
 
 **In this unit you will**
 - %s
-- Edit any example so it matches your learner
-
-This is a starter copy. Change the wording, add a page, or skip a part that you already taught.`, s.summary, s.goal)
+- Try it with things you have at home
+- Finish with a short quick check`, s.summary, s.goal)
 }
 
 func closerLook(s seed) string {
@@ -79,5 +82,30 @@ func checkIt(s seed) string {
 
 1. %s
 
-If it was hard, redo the try-it with a smaller example. That is part of learning, not a failed day.`, s.check)
+If it was hard, redo the try-it with a smaller example. That is part of learning, not a failed day.
+
+When you are ready, take the quick check.`, s.check)
+}
+
+// mc builds a multiple-choice question; correct is the zero-based index of the right choice.
+func mc(prompt string, correct int, choices ...string) QuizQuestion {
+	return QuizQuestion{Prompt: prompt, Choices: choices, Correct: correct}
+}
+
+// tf builds a true/false question.
+func tf(prompt string, answer bool) QuizQuestion {
+	correct := 1
+	if answer {
+		correct = 0
+	}
+	return QuizQuestion{Prompt: prompt, Choices: []string{"True", "False"}, Correct: correct}
+}
+
+// quickCheck wraps questions in the learner-facing "Quick check" quiz.
+func quickCheck(questions []QuizQuestion) *Quiz {
+	return &Quiz{
+		Title:     "Quick check",
+		Intro:     "A few short questions about this course. You can try again if you want a better score.",
+		Questions: append([]QuizQuestion(nil), questions...),
+	}
 }

@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { isManagedLearnerSession } from '../lib/managed-learner-session'
 
 /**
- * True while a managed learner (kid) session is the active bearer (#775).
- * Re-reads on `studydrift-auth-token` so the shell updates without a reload.
+ * True when the signed-in person is a child (managed learner) — Learn-as from the parent
+ * or a family-device sign-in (#771, #775). Child mode (C4) uses this one check for reduced
+ * navigation, larger type, the child home, restricted messaging, and hiding purchases,
+ * feedback, legal and app promos. Re-reads on `studydrift-auth-token` so the shell updates
+ * without a reload.
  */
-export function useManagedLearnerSession(): boolean {
+export function useIsChildAccount(): boolean {
   const [tokenVersion, setTokenVersion] = useState(0)
 
   useEffect(() => {

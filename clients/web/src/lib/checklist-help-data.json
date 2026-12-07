@@ -166,7 +166,7 @@
       "what": "This check looks at whether the course satisfies: Check timed work against accommodations. It evaluates structured course data (settings, modules, syllabus, outcomes, assessments) using a deterministic rule — not an AI judgment.",
       "why": "Timed quizzes may conflict with extended-time accommodations the platform cannot auto-apply. Sources: OSCQR 48, ADA/§504.",
       "how": "Review accommodation workflows with your accessibility office. This check reports process readiness only — never student details.",
-      "whenToDismiss": "Dismiss only if your institution handles accommodations entirely outside this LMS and you have confirmed process coverage.",
+      "whenToDismiss": "Dismiss only if accommodations are handled entirely outside Lextures and you have confirmed process coverage.",
       "sources": [
         "OSCQR 48",
         "ADA/§504"
@@ -179,7 +179,7 @@
       "what": "This check looks at whether the course satisfies: Review new accommodations. It evaluates structured course data (settings, modules, syllabus, outcomes, assessments) using a deterministic rule — not an AI judgment.",
       "why": "Open the accommodations surface after new accommodations are added. Sources: OSCQR 48.",
       "how": "Review accommodation workflows with your accessibility office. This check reports process readiness only — never student details.",
-      "whenToDismiss": "Dismiss only if your institution handles accommodations entirely outside this LMS and you have confirmed process coverage.",
+      "whenToDismiss": "Dismiss only if accommodations are handled entirely outside Lextures and you have confirmed process coverage.",
       "sources": [
         "OSCQR 48"
       ]

@@ -24,16 +24,10 @@ import { mapPool } from '../../lib/async-pool'
 import { fetchFeedChannels, fetchFeedMessages } from '../../lib/course-feed-api'
 import { getCourseViewAs } from '../../lib/course-view-as'
 import { getAccountType, getJwtSubject } from '../../lib/auth'
-import { viewerHasParentChildren } from '../../lib/parent-api'
-import {
-  getCachedHasParentChildren,
-  getDashboardViewPreference,
-  mayHaveParentChildren,
-  setCachedHasParentChildren,
-  setDashboardViewPreference,
-  shouldShowParentHome,
-} from '../../lib/dashboard-view-preference'
-import { listDependents } from '../../lib/managed-learners-api'
+import { familySetupEligible, isFamilySetupSkipped, setFamilySetupSkipped } from '../../lib/family-setup'
+import { FamilySetupCard } from '../../components/family-setup/family-setup-card'
+import { useFamilySetup } from '../../hooks/use-family-setup'
+import { FamilyHomeSection } from '../../components/family-setup/family-home-section'
 import {
   courseGradebookViewPermission,
   fetchCourse,
@@ -84,6 +78,7 @@ import { SelfPacedDashboardSection } from '../../components/self-paced/self-pace
 import { DegreeProgressCard } from '../../components/dashboard/degree-progress-card'
 import { RecentCertificatesCard } from '../../components/credentials/recent-certificates-card'
 import { DashboardLearningPathsCard } from '../../components/dashboard/dashboard-learning-paths-card'
+import { WhatsNextReadyCard } from '../../components/dashboard/whats-next-ready-card'
 import { ConsentPrompt } from '../../components/research/consent-prompt'
 import { EnrollmentStateBadge } from '../../components/enrollment/enrollment-state-badge'
 import type { EnrollmentState } from '../../lib/enrollment-state-api'
@@ -91,13 +86,14 @@ import { StudyStatsCard } from '../../components/study-stats/study-stats-card'
 import { GamificationDashboardCard } from '../../components/gamification/gamification-dashboard-card'
 import { IntroCompletionCelebration } from '../../components/intro-course/intro-completion-celebration'
 import { IntroCourseCard } from '../../components/intro-course/intro-course-card'
-import { IntroWelcomeBanner } from '../../components/intro-course/intro-welcome-banner'
 import { StartHereCard } from '../../components/onboarding/start-here-card'
 import { DailyGoalProgressCard } from '../../components/study-reminders/daily-goal-progress-card'
 import { StudyBuddyPromptsCard, StudyBuddyWidget } from '../../components/notebook/study-buddy-widget'
 import { LmsPage } from './lms-page'
 import { fetchCatalogSchedule, type ScheduleEntry } from '../../lib/catalog-api'
 import { usePlatformFeatures } from '../../context/platform-features-context'
+import { useIsChildAccount } from '../../hooks/use-is-child-account'
+import { ChildHome } from '../../components/child-mode/child-home'
 import { fetchCalendarEvents, type AcademicCalendarEvent } from '../../lib/courses-api'
 import { scheduleIdleTask } from '../../lib/schedule-idle'
 import { splitCoursesForPrefetch } from '../../lib/dashboard-course-prefetch'
@@ -303,59 +299,30 @@ async function loadStaffRow(
 }
 
 /**
- * Home route. Parent-type accounts and parents with managed learners or linked students land on
- * Parent home (/parent) unless they chose the teacher view (#772); everyone else gets the
- * teacher/learner dashboard.
+ * Home route. One home for adults (DESIGN_TODO M2): parents who teach their own children see their
+ * family's week above the teaching signals, and new family accounts get the family setup in place
+ * of the first-run dashboard (C1). School-parent (view-only) accounts land on /parent.
  */
 export default function Dashboard() {
-  const navigate = useNavigate()
-  const { allows, loading: permLoading } = usePermissions()
-  const { ffHomeschoolManagedLearners, loading: featuresLoading } = usePlatformFeatures()
-  const hasParentPermission = !permLoading && allows(PERM_PARENT_DASHBOARD)
-  const [hasChildren, setHasChildren] = useState<boolean>(
-    () => getAccountType() === 'parent' || getCachedHasParentChildren(),
-  )
-  useEffect(() => {
-    if (getAccountType() === 'parent') {
-      navigate('/parent', { replace: true })
-      return
-    }
-    if (permLoading || featuresLoading) return
-    let cancelled = false
-    void (async () => {
-      // `/parent/children` is 403 for accounts without children; only ask when a parent signal exists.
-      const hasManagedDependents =
-        !hasParentPermission && ffHomeschoolManagedLearners
-          ? await listDependents().then((d) => d.length > 0, () => false)
-          : false
-      const probe = mayHaveParentChildren({
-        hasParentPermission,
-        cachedHasChildren: getCachedHasParentChildren(),
-        hasManagedDependents,
-      })
-      const has = probe ? await viewerHasParentChildren() : false
-      if (cancelled) return
-      setCachedHasParentChildren(has)
-      setHasChildren(has)
-      if (shouldShowParentHome(has, getDashboardViewPreference())) {
-        navigate('/parent', { replace: true })
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [navigate, permLoading, featuresLoading, hasParentPermission, ffHomeschoolManagedLearners])
-  // A parent we already know about skips mounting the teacher dashboard while the redirect runs.
-  if (shouldShowParentHome(hasChildren, getDashboardViewPreference())) {
-    return <DashboardLoadingSkeleton />
-  }
-  return <TeacherDashboard hasChildren={hasChildren} />
+  // Child mode (C4): a child gets their own simple home, not the adult dashboard.
+  const isChild = useIsChildAccount()
+  if (isChild) return <ChildHome />
+  return <AdultDashboard />
 }
 
-function TeacherDashboard({ hasChildren }: { hasChildren: boolean }) {
-  const { t } = useTranslation('dashboard')
-  const { t: tParent } = useTranslation('parent')
+function AdultDashboard() {
   const navigate = useNavigate()
+  // School-parent (view-only) accounts cannot teach, so their home is the family view.
+  const isSchoolParent = getAccountType() === 'parent'
+  useEffect(() => {
+    if (isSchoolParent) navigate('/parent', { replace: true })
+  }, [isSchoolParent, navigate])
+  if (isSchoolParent) return <DashboardLoadingSkeleton />
+  return <TeacherDashboard />
+}
+
+function TeacherDashboard() {
+  const { t } = useTranslation('dashboard')
   const { allows, loading: permLoading } = usePermissions()
   const showCourseCreateActions = canCreateCourses(allows, permLoading)
   const inboxUnread = useInboxUnreadCount()
@@ -377,7 +344,35 @@ function TeacherDashboard({ hasChildren }: { hasChildren: boolean }) {
     ffResearchConsent,
     ffMotionReveal,
     ffHomeschoolManagedLearners,
+    loading: featuresLoading,
   } = usePlatformFeatures()
+
+  // Family setup (C1) and the family's week (M2) on the one adult home.
+  const accountType = getAccountType()
+  const viewerId = getJwtSubject()
+  const [setupSkipped, setSetupSkipped] = useState(() => isFamilySetupSkipped(viewerId))
+  const setupEligible =
+    !featuresLoading &&
+    !setupSkipped &&
+    familySetupEligible({
+      homeschoolEnabled: Boolean(ffHomeschoolManagedLearners),
+      accountType,
+      canCreateCourses: showCourseCreateActions,
+    })
+  const familySetup = useFamilySetup(setupEligible)
+  // While setup status loads we hold back the intro-course CTAs so they do not flash and vanish.
+  const setupPending =
+    setupEligible &&
+    (familySetup.state == null ? familySetup.error == null : familySetup.state.step !== 'done')
+  const showFamilyHome =
+    !featuresLoading &&
+    !setupPending &&
+    accountType !== 'managed' &&
+    (Boolean(ffHomeschoolManagedLearners) || (!permLoading && allows(PERM_PARENT_DASHBOARD)))
+  const skipFamilySetup = () => {
+    setFamilySetupSkipped(viewerId, true)
+    setSetupSkipped(true)
+  }
 
   const [catalog, setCatalog] = useState<CoursePublic[] | null>(null)
   const [schedule, setSchedule] = useState<ScheduleEntry[]>([])
@@ -749,28 +744,22 @@ function TeacherDashboard({ hasChildren }: { hasChildren: boolean }) {
 
   const hasCourses = (catalog?.length ?? 0) > 0
   const showInitialLoading = catalog === null
+  // A parent who does not teach anything yet gets the family setup instead of the first-run
+  // dashboard; a parent who already teaches keeps the dashboard with the setup on top.
+  const teachesAnyCourse = (courses ?? []).some((c) => viewerIsCourseStaffEnrollment(c.viewerEnrollmentRoles))
+  const setupReplacesDashboard =
+    setupPending && (catalog?.length === 0 || (courses !== null && !teachesAnyCourse))
   const deferredCourseCount = deferredStudentCourses.length + deferredStaffCourses.length
 
   return (
     <LmsPage
       title={t('dashboard.title')}
-      description={t('dashboard.description')}
+      description={setupReplacesDashboard ? undefined : t('dashboard.description')}
     >
-      {hasChildren && (
-        <div className="mt-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setDashboardViewPreference('parent')
-              navigate('/parent')
-            }}
-          >
-            {tParent('parent.home.switchToParent')}
-          </Button>
-        </div>
-      )}
+      {setupPending && familySetup.state ? (
+        <FamilySetupCard setup={familySetup} onSkip={skipFamilySetup} />
+      ) : null}
+      <FamilyHomeSection enabled={showFamilyHome} />
       {catalogError && (
         <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-100">
           {catalogError}
@@ -785,7 +774,7 @@ function TeacherDashboard({ hasChildren }: { hasChildren: boolean }) {
         </p>
       )}
 
-      {!catalogError && (
+      {!catalogError && !setupReplacesDashboard && (
         <LoadReveal
           ready={!showInitialLoading}
           enabled={ffMotionReveal}
@@ -879,11 +868,14 @@ function TeacherDashboard({ hasChildren }: { hasChildren: boolean }) {
             </div>
           </StaggerReveal>
 
-          <StaggerReveal index={1} enabled={ffMotionReveal}>
-            <IntroWelcomeBanner />
-            <IntroCourseCard />
-            <StartHereCard />
-          </StaggerReveal>
+          {/* One first-run call to action (M8): the intro course card. The welcome banner pointed at
+              the same course, and family setup takes over while it is pending. */}
+          {!setupPending ? (
+            <StaggerReveal index={1} enabled={ffMotionReveal}>
+              <IntroCourseCard />
+              <StartHereCard />
+            </StaggerReveal>
+          ) : null}
 
           {detailsLoading && <DashboardCourseSectionSkeleton />}
 
@@ -967,9 +959,10 @@ function TeacherDashboard({ hasChildren }: { hasChildren: boolean }) {
                   ) : null}
                 </article>
               ) : (
-                <p className="mt-3 rounded-2xl border border-border-default bg-slate-50/80 px-4 py-4 text-sm text-fg-muted dark:border-border-default/50 dark:text-fg-default">
-                  {t('dashboard.whatsNext.caughtUp', { courseTitle: whatsNext.course.title })}
-                </p>
+                <WhatsNextReadyCard
+                  courseCode={whatsNext.course.courseCode}
+                  courseTitle={whatsNext.course.title}
+                />
               )}
               </div>
             </StaggerReveal>

@@ -1,3 +1,4 @@
+import { ItemPublishBar } from '../../components/lms/item-publish-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDateTime, formatDeadlineDisplay, isLearnerLocalTimezone } from '../../lib/format'
@@ -526,6 +527,18 @@ export default function CourseModuleAssignmentPage() {
     setSearchParams(next, { replace: true })
   }
 
+  // `?edit=1` (set right after creating an assignment) opens the editor once the item loads.
+  const openEditorOnLoad = searchParams.get('edit') === '1'
+  useEffect(() => {
+    if (!openEditorOnLoad || loading || loadError || !canEdit || editing) return
+    beginEdit()
+    const next = new URLSearchParams(searchParams)
+    next.delete('edit')
+    setSearchParams(next, { replace: true })
+    // beginEdit reads the loaded item; run once when loading settles.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openEditorOnLoad, loading, loadError, canEdit])
+
   function closeGrader() {
     setGradingOpen(false)
     if (!searchParams.has('preview')) return
@@ -789,6 +802,11 @@ export default function CourseModuleAssignmentPage() {
           ← Back to modules
         </Link>
       </p>
+      {canEdit && courseCode && itemId && !loading && !loadError ? (
+        <div className="mx-auto w-full max-w-5xl min-w-0">
+          <ItemPublishBar courseCode={courseCode} itemId={itemId} kindLabel="assignment" />
+        </div>
+      ) : null}
 
       <div className="mx-auto w-full max-w-5xl min-w-0">
         {loadError && (

@@ -413,6 +413,7 @@ POST	/api/v1/auth/oidc/google/native	anonymous
 POST	/api/v1/auth/oidc/link	session
 GET	/api/v1/auth/oidc/status	anonymous
 POST	/api/v1/auth/parent-invite/consume	anonymous
+POST	/api/v1/auth/password-check	anonymous
 GET	/api/v1/auth/password-policy	anonymous
 POST	/api/v1/auth/refresh	anonymous
 POST	/api/v1/auth/reset-password	anonymous
@@ -1347,6 +1348,7 @@ GET	/api/v1/me/dependents/family-devices	anonymous
 POST	/api/v1/me/dependents/family-devices	anonymous
 DELETE	/api/v1/me/dependents/family-devices/{deviceId}	anonymous
 DELETE	/api/v1/me/dependents/sessions/current	anonymous
+POST	/api/v1/me/dependents/sessions/current/exit	anonymous
 DELETE	/api/v1/me/dependents/{id}	anonymous
 PATCH	/api/v1/me/dependents/{id}	anonymous
 POST	/api/v1/me/dependents/{id}/sessions	anonymous
@@ -1547,7 +1549,9 @@ DELETE	/api/v1/parent/students/{sid}/records/hours/{entryId}	session
 PATCH	/api/v1/parent/students/{sid}/records/hours/{entryId}	session
 POST	/api/v1/parent/students/{sid}/records/portfolio	session
 GET	/api/v1/parent/students/{sid}/records/submissions	session
+GET	/api/v1/parent/students/{sid}/records/transcript	session
 GET	/api/v1/parent/students/{sid}/records/transcript.pdf	session
+PUT	/api/v1/parent/students/{sid}/records/transcript/credits/{courseId}	session
 GET	/api/v1/parent/students/{sid}/report-cards	session
 POST	/api/v1/parent/transcripts/orders/{id}/consent	anonymous
 GET	/api/v1/parent/weekly-summary	session

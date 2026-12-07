@@ -2002,16 +2002,6 @@
       "roleTablist": 0,
       "titleTooltip": 0
     },
-    "src/components/intro-course/intro-welcome-banner.tsx": {
-      "rawButton": 1,
-      "rawInput": 0,
-      "rawSelect": 0,
-      "rawTextarea": 0,
-      "roleDialog": 0,
-      "roleMenu": 0,
-      "roleTablist": 0,
-      "titleTooltip": 0
-    },
     "src/components/keyboard-shortcuts/keyboard-shortcuts-sheet.tsx": {
       "rawButton": 2,
       "rawInput": 0,

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { BrandLogo } from '../components/brand-logo'
+import { authCardClass, authErrorTextClass, authMutedLinkClass } from '../components/auth/auth-field-classes'
+import { PublicAuthShell } from '../components/auth/public-auth-shell'
+import { Spinner } from '../components/ui'
 import { getAccessToken } from '../lib/auth'
 import { applyAuthTokenResponse } from '../lib/session-tokens'
 import { pickPostAuthPath, sanitizeReturnPath } from '../lib/post-auth-redirect'
@@ -101,12 +104,8 @@ export default function MagicLinkPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-surface-base px-4 py-12">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(99,102,241,0.12),transparent)]"
-        aria-hidden
-      />
-      <div className="relative z-10 w-full max-w-md text-center">
+    <PublicAuthShell>
+      <div className="text-center">
         <div className="mb-6 flex justify-center px-2">
           <BrandLogo />
         </div>
@@ -114,27 +113,22 @@ export default function MagicLinkPage() {
           <>
             <p className="text-lg font-medium text-fg-default">Signing you in…</p>
             <p className="mt-2 text-sm text-fg-muted">One moment while we verify your link.</p>
-            <div
-              className="mx-auto mt-8 h-8 w-8 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent"
-              role="status"
-              aria-label="Loading"
-            />
+            <div className="mt-8 flex justify-center text-accent-fg">
+              <Spinner size="lg" label="Loading" />
+            </div>
           </>
         )}
         {status === 'error' && message && (
-          <div className="rounded-2xl border border-border-default bg-surface-raised p-8 shadow-sm">
-            <p className="text-sm text-rose-600" role="alert">
+          <div className={authCardClass}>
+            <p className={authErrorTextClass} role="alert">
               {message}
             </p>
-            <a
-              href="/login"
-              className="mt-6 inline-block text-sm font-medium text-accent-fg hover:text-indigo-500"
-            >
+            <a href="/login" className={`mt-6 inline-block text-sm ${authMutedLinkClass}`}>
               Back to sign in
             </a>
           </div>
         )}
       </div>
-    </div>
+    </PublicAuthShell>
   )
 }

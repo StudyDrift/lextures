@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowLeft } from 'lucide-react'
 import { Avatar, Button, InlineAlert, LinkButton, Spinner } from '../../components/ui'
 import { PictureSequenceInput } from '../../components/family-sign-in/picture-sequence-input'
@@ -29,6 +30,7 @@ function lockedMessage(until?: string | null): string {
 
 /** "Who's learning?" — managed learners sign in on a family device (#771). */
 export default function FamilySignInPage() {
+  const { t } = useTranslation('common')
   const [picker, setPicker] = useState<FamilyPicker | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -143,15 +145,27 @@ export default function FamilySignInPage() {
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {picker.learners.map((l) => (
                   <li key={l.id}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => choose(l)}
-                      className="h-auto w-full flex-col gap-2 py-4"
-                    >
-                      <Avatar alt="" initials={initialsOf(l.displayName)} size="lg" />
-                      <span className="max-w-full truncate text-body font-semibold">{l.displayName}</span>
-                    </Button>
+                    {l.signInMethod === 'none' ? (
+                      // No PIN or picture yet: not a dead end, just say who can fix it.
+                      <div
+                        className="flex h-full w-full flex-col items-center gap-2 rounded-xl border border-dashed border-border-default bg-surface-sunken px-3 py-4 text-center"
+                        data-testid={`family-learner-no-sign-in-${l.id}`}
+                      >
+                        <Avatar alt="" initials={initialsOf(l.displayName)} size="lg" />
+                        <span className="max-w-full truncate text-body font-semibold text-fg-default">{l.displayName}</span>
+                        <span className="text-caption text-fg-muted">{t('familySignIn.askParent')}</span>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => choose(l)}
+                        className="h-auto w-full flex-col gap-2 py-4"
+                      >
+                        <Avatar alt="" initials={initialsOf(l.displayName)} size="lg" />
+                        <span className="max-w-full truncate text-body font-semibold">{l.displayName}</span>
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -391,7 +391,7 @@ export async function submitTranscriptRequest(
     const raw = (await res.json().catch(() => ({}))) as Record<string, unknown>
     const msg =
       res.status === 503
-        ? 'Transcript requests are not configured yet. Contact your institution.'
+        ? "Transcript requests aren't set up on this site yet. Contact your school."
         : readApiErrorMessage(raw) || 'Could not submit transcript request.'
     throw new Error(msg)
   }

@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import { cx, focusRingClass } from './utils'
+import { cx, focusRingClass, touchTargetClass } from './utils'
 
 type TabsContextValue = {
   value: string
@@ -146,6 +146,7 @@ export function Tab({ value, children, disabled, className = '' }: TabProps) {
       disabled={disabled}
       className={cx(
         'min-h-9 min-w-9 px-3 py-2 text-sm font-semibold text-fg-muted',
+        touchTargetClass,
         focusRingClass,
         selectedTab && 'border-b-2 border-accent-solid text-fg-default',
         !selectedTab && 'hover:text-fg-default',

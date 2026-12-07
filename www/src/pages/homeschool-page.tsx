@@ -13,8 +13,8 @@ const FAMILY_STEPS = [
     body: 'Type each child\'s name and grade. They do not need an email address. One parent account holds up to 8 children.',
   },
   {
-    title: '2. Give them a lesson each day',
-    body: 'Copy a short starter course for their grade and subject, or build a course from the books and materials you already use. Enroll each child in the courses meant for them.',
+    title: '2. Give them courses to work through',
+    body: 'Copy a short starter course for their grade and subject, or build a course from the books and materials you already use. Enroll each child in the courses meant for them, and they work through each one at their own pace.',
   },
   {
     title: '3. Keep the records you need',
@@ -29,7 +29,7 @@ const FEATURES = [
   },
   {
     title: 'Starter courses you can edit',
-    body: 'The starter library has short courses in math, language arts, science, history, and electives for grades K–2, 3–5, 6–8, and 9–12. Copy one, then change it to fit your family.',
+    body: 'The starter library has short courses, about 35 to 75 minutes each, in math, language arts, science, history, and electives for grades K–2, 3–5, 6–8, and 9–12. Each one has a few short readings, a hands-on activity, and an automatically scored quick check. Copy one, then change it to fit your family.',
   },
   {
     title: 'Progress and grades for each child',
@@ -71,7 +71,7 @@ export function HomeschoolPage() {
       <AudienceHero
         eyebrow="Homeschool"
         title="Teach your own children and keep the records in one place"
-        lead="Add your children by name, give each one a lesson for the day, and keep an hours log, transcript, and portfolio you can export at year end. A family account is free to start."
+        lead="Add your children by name, enroll each one in the courses meant for them, and keep an hours log, transcript, and portfolio you can export at year end. A family account is free to start."
         primaryHref={SITE_LINKS.homeschoolSignup}
         primaryLabel="Create a family account"
         secondaryHref="/pricing"

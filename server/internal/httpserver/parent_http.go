@@ -69,6 +69,42 @@ func (d Deps) requireParentViewer(w http.ResponseWriter, r *http.Request) (paren
 	return uid, oid, true
 }
 
+// requireParentListViewer gates the parent listing endpoints (children, home) that only ever
+// return the caller's own linked learners. Any human account that could become a parent — a
+// school-parent account or a standard family account that has not added a learner yet — gets an
+// empty list instead of a 403, so a new family can land on the parent home before adding a child
+// (DESIGN_TODO C2). Managed (child) and system accounts are still refused. Endpoints that read a
+// specific learner keep requireParentViewer + requireParentLink.
+func (d Deps) requireParentListViewer(w http.ResponseWriter, r *http.Request) (parentID, orgID uuid.UUID, ok bool) {
+	uid, ok := d.meUserID(w, r)
+	if !ok {
+		return uuid.UUID{}, uuid.UUID{}, false
+	}
+	row, err := user.FindByID(r.Context(), d.Pool, uid)
+	if err != nil {
+		apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to load user.")
+		return uuid.UUID{}, uuid.UUID{}, false
+	}
+	if !parentListAccountAllowed(row) {
+		apierr.WriteJSON(w, http.StatusForbidden, apierr.CodeForbidden, "Parent account required.")
+		return uuid.UUID{}, uuid.UUID{}, false
+	}
+	oid, err := organization.OrgIDForUser(r.Context(), d.Pool, uid)
+	if err != nil {
+		apierr.WriteJSON(w, http.StatusInternalServerError, apierr.CodeInternal, "Failed to load organization.")
+		return uuid.UUID{}, uuid.UUID{}, false
+	}
+	return uid, oid, true
+}
+
+// parentListAccountAllowed reports whether an account may call the parent listing endpoints.
+func parentListAccountAllowed(row *user.Row) bool {
+	if row == nil {
+		return false
+	}
+	return row.AccountType != user.AccountTypeManaged && row.AccountType != user.AccountTypeSystem
+}
+
 func (d Deps) parseStudentIDParam(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	s := strings.TrimSpace(chi.URLParam(r, "sid"))
 	if s == "" {
@@ -112,7 +148,7 @@ func (d Deps) handleParentChildren() http.HandlerFunc {
 		LinkedAt      string  `json:"linkedAt"`
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		parentID, orgID, ok := d.requireParentViewer(w, r)
+		parentID, orgID, ok := d.requireParentListViewer(w, r)
 		if !ok {
 			return
 		}

@@ -15,7 +15,7 @@ export function AcademicIntegrityNotice({ className = '' }: AcademicIntegrityNot
       <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 opacity-80" aria-hidden />
       <p>
         Submissions to this assignment are checked for plagiarism and AI-generated content. Reports are
-        advisory and reviewed by your instructor. Use proper citations and submit your own work.
+        advisory and reviewed by your teacher. Use proper citations and submit your own work.
       </p>
     </div>
   )

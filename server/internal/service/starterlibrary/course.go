@@ -43,10 +43,27 @@ type Page struct {
 	Markdown string
 }
 
+// QuizQuestion is one auto-graded multiple-choice or true/false question.
+type QuizQuestion struct {
+	Prompt  string
+	Choices []string
+	// Correct is the zero-based index of the right answer in Choices.
+	Correct int
+}
+
+// Quiz is a short auto-graded check placed at the end of a module.
+type Quiz struct {
+	Title     string
+	Intro     string
+	Questions []QuizQuestion
+}
+
 // Module is a starter unit.
 type Module struct {
 	Title string
 	Pages []Page
+	// Quiz, when set, is materialized after the pages as a graded quiz.
+	Quiz *Quiz
 }
 
 // Course is a curated starter outline.
@@ -59,6 +76,18 @@ type Course struct {
 	EstimatedMinutes int
 	Standards        []string
 	Modules          []Module
+	// Goal is the one-line learning goal, repeated in the parent notes page.
+	Goal string
+}
+
+// HasQuiz reports whether any module carries an auto-graded check.
+func (c Course) HasQuiz() bool {
+	for _, m := range c.Modules {
+		if m.Quiz != nil && len(m.Quiz.Questions) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // SubjectLabel returns the display name for a subject id.

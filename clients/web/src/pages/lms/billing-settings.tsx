@@ -8,6 +8,8 @@ import { fetchMyEntitlements, fetchMyTransactions, formatMoney, homeschoolMonthl
 import { invoiceDownloadUrl } from '../../lib/tax-api'
 import { authorizedFetch } from '../../lib/api'
 import { LmsPage } from './lms-page'
+import { useIsFamilyAccount } from '../../hooks/use-family-account'
+import { MARKETING_SITE_ORIGIN } from '../../lib/marketing-site'
 
 type MeProfile = { id: string; email: string }
 
@@ -27,6 +29,7 @@ function entitlementLabel(e: Entitlement): string {
 export default function BillingSettingsPage() {
   const { t, i18n } = useTranslation('billing')
   const { ffStripeBilling, ffPaymentsEnabled, ffCourseMarketplace, loading: featuresLoading } = usePlatformFeatures()
+  const isFamily = useIsFamilyAccount()
   const [entitlements, setEntitlements] = useState<Entitlement[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [me, setMe] = useState<MeProfile | null>(null)
@@ -104,7 +107,20 @@ export default function BillingSettingsPage() {
   if (!ffStripeBilling && !ffPaymentsEnabled) {
     return (
       <LmsPage title="Billing">
-        <p role="alert">Billing is not enabled for this institution.</p>
+        <p role="alert">{t('billing.disabled.body')}</p>
+        {isFamily ? (
+          <p className="mt-2 text-sm text-fg-muted">
+            {t('billing.disabled.familyBody')}{' '}
+            <a
+              href={`${MARKETING_SITE_ORIGIN}/pricing`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-accent-fg underline-offset-2 hover:underline"
+            >
+              {t('billing.disabled.pricingLink')}
+            </a>
+          </p>
+        ) : null}
       </LmsPage>
     )
   }

@@ -101,7 +101,7 @@ export function CourseSyllabusAcceptanceOverlay({ courseCode }: { courseCode: st
           ) : (
             <p className="text-sm text-fg-muted">
               No syllabus text has been published yet. You can still confirm that you agree to follow course
-              policies as they appear here when your instructor adds them.
+              policies as they appear here when your teacher adds them.
             </p>
           )}
         </div>

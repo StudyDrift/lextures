@@ -15899,13 +15899,109 @@
         ]
       }
     },
+    "/api/v1/parent/students/{sid}/records/transcript": {
+      "get": {
+        "operationId": "getParentStudentTranscript",
+        "tags": [
+          "parent"
+        ],
+        "summary": "Transcript preview: courses, parent-set credits, suggested credits from logged hours, and grades (C8)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transcript preview JSON"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Parent link required"
+          }
+        },
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "schoolYear",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. 2025-2026"
+          }
+        ]
+      }
+    },
+    "/api/v1/parent/students/{sid}/records/transcript/credits/{courseId}": {
+      "put": {
+        "operationId": "setParentStudentTranscriptCredits",
+        "tags": [
+          "parent"
+        ],
+        "summary": "Set or clear (null) the credits a course carries on the learner's transcript (C8)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "credits out of range"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Parent link required"
+          },
+          "404": {
+            "description": "Learner is not enrolled in this course"
+          }
+        },
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/parent/students/{sid}/records/transcript.pdf": {
       "get": {
         "operationId": "exportParentStudentTranscriptPDF",
         "tags": [
           "parent"
         ],
-        "summary": "Year-end transcript PDF with family school name and signature line (#774)",
+        "summary": "Year-end transcript PDF with family school name, grading scale, and signature line (#774). 409 SCHOOL_NAME_REQUIRED until a homeschool name is saved.",
         "security": [
           {
             "bearerAuth": []
@@ -18940,6 +19036,136 @@
           },
           "404": {
             "description": "Course not found"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-check": {
+      "post": {
+        "operationId": "checkPassword",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Check a new password against the password policy and known breaches without creating anything (M7)",
+        "description": "Anonymous and rate-limited per IP in its own bucket. Applies local policy, then a Have I Been Pwned k-anonymity check. The password is never logged or stored.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Check result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "breached",
+                    "breachCheckAvailable",
+                    "violations"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "description": "True when the password meets local policy and is not in the breach list"
+                    },
+                    "breached": {
+                      "type": "boolean"
+                    },
+                    "breachCheckAvailable": {
+                      "type": "boolean",
+                      "description": "False when the breach service could not be reached (fail open)"
+                    },
+                    "violations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A password is required"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "503": {
+            "description": "Database is not configured"
+          }
+        }
+      }
+    },
+    "/api/v1/me/dependents/sessions/current/exit": {
+      "post": {
+        "operationId": "exitLearnAsToParent",
+        "tags": [
+          "me"
+        ],
+        "summary": "Leave a Learn-as session and restore the parent account (C5)",
+        "description": "Called with the managed-learner (Learn-as) bearer token. Verifies the parent's password, ends the Learn-as session and returns a fresh parent session (same body as POST /api/v1/auth/login). Password attempts are rate-limited per parent.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Parent session: access token, refresh token, expires_in, user"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "401": {
+            "description": "Learn-as session missing, invalid or expired"
+          },
+          "403": {
+            "description": "Not in a Learn-as session, or the password didn't match"
+          },
+          "404": {
+            "description": "Managed learners are disabled"
+          },
+          "429": {
+            "description": "Too many password attempts"
           }
         }
       }

@@ -12,6 +12,7 @@ import { useShellNav } from './use-shell-nav'
 import { SideNavTooltip } from './side-nav-tooltip'
 import { MARKETING_SITE_URLS } from '../../lib/marketing-site'
 import { MobileAppPath } from './mobile-app-path'
+import { useIsChildAccount } from '../../hooks/use-is-child-account'
 
 /**
  * Side-nav footer: collapse control + legal link disclosure.
@@ -26,6 +27,8 @@ export function SideNavFooter() {
   const buttonId = useId()
   const listId = useId()
   const year = new Date().getFullYear()
+  // Child mode (C4): no app promo or legal documents menu for children.
+  const child = useIsChildAccount()
 
   useEffect(() => {
     if (!open) return
@@ -52,13 +55,13 @@ export function SideNavFooter() {
     <footer
       className={`shrink-0 border-t border-border-default px-3 py-2.5 text-[11px] leading-snug text-fg-muted ${ sideNavCollapsed ? 'flex justify-center' : '' }`}
     >
-      <MobileAppPath collapsed={sideNavCollapsed} />
+      {child ? null : <MobileAppPath collapsed={sideNavCollapsed} />}
 
       <SideNavTooltip content={sideNavCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
         <button
           type="button"
           onClick={toggleSideNav}
-          className={`mb-2 flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-raised hover:text-fg-default ${ sideNavCollapsed ? 'justify-center' : '' }`}
+          className={`mb-2 flex w-full items-center gap-3 rounded-lg px-2 py-1.5 pointer-coarse:min-h-11 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-raised hover:text-fg-default ${ sideNavCollapsed ? 'justify-center' : '' }`}
           aria-label={sideNavCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {sideNavCollapsed ? (
@@ -72,7 +75,7 @@ export function SideNavFooter() {
         </button>
       </SideNavTooltip>
 
-      {!sideNavCollapsed && (
+      {!sideNavCollapsed && !child && (
         <div className="relative flex flex-col gap-1.5 pt-0.5 motion-safe:animate-in motion-safe:fade-in duration-200">
           <div ref={dropdownRef} className="relative">
             <button
@@ -81,7 +84,7 @@ export function SideNavFooter() {
               aria-expanded={open}
               aria-controls={listId}
               onClick={() => setOpen((prev) => !prev)}
-              className="flex w-full items-center justify-between rounded-lg border border-border-default bg-surface-raised px-2 py-1.5 font-medium text-fg-default shadow-sm motion-safe:transition-[border-color,background-color,color,box-shadow] duration-200 hover:border-border-strong hover:bg-surface-overlay"
+              className="flex w-full items-center justify-between rounded-lg border border-border-default bg-surface-raised px-2 py-1.5 pointer-coarse:min-h-11 font-medium text-fg-default shadow-sm motion-safe:transition-[border-color,background-color,color,box-shadow] duration-200 hover:border-border-strong hover:bg-surface-overlay"
             >
               <span className="flex items-center gap-1.5">
                 <Scale className="h-3.5 w-3.5 text-fg-muted" aria-hidden="true" />
@@ -108,7 +111,7 @@ export function SideNavFooter() {
                       href={MARKETING_SITE_URLS.terms}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-fg-muted transition-[background-color,color,border-color] hover:bg-surface-sunken hover:text-fg-default"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 pointer-coarse:min-h-11 text-fg-muted transition-[background-color,color,border-color] hover:bg-surface-sunken hover:text-fg-default"
                       onClick={() => setOpen(false)}
                     >
                       <FileText className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden="true" />
@@ -120,7 +123,7 @@ export function SideNavFooter() {
                       href={MARKETING_SITE_URLS.privacy}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-fg-muted transition-[background-color,color,border-color] hover:bg-surface-sunken hover:text-fg-default"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 pointer-coarse:min-h-11 text-fg-muted transition-[background-color,color,border-color] hover:bg-surface-sunken hover:text-fg-default"
                       onClick={() => setOpen(false)}
                     >
                       <Shield className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden="true" />
@@ -132,7 +135,7 @@ export function SideNavFooter() {
                       href={MARKETING_SITE_URLS.accessibility}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-fg-muted transition-[background-color,color,border-color] hover:bg-surface-sunken hover:text-fg-default"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 pointer-coarse:min-h-11 text-fg-muted transition-[background-color,color,border-color] hover:bg-surface-sunken hover:text-fg-default"
                       onClick={() => setOpen(false)}
                     >
                       <Globe className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden="true" />
@@ -145,7 +148,7 @@ export function SideNavFooter() {
                       href={MARKETING_SITE_URLS.californiaPrivacyRights}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-fg-muted transition-[background-color,color,border-color] hover:bg-surface-sunken hover:text-fg-default"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 pointer-coarse:min-h-11 text-fg-muted transition-[background-color,color,border-color] hover:bg-surface-sunken hover:text-fg-default"
                       onClick={() => setOpen(false)}
                     >
                       <Scale className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden="true" />

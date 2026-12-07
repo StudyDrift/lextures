@@ -166,7 +166,7 @@ export default function TranscriptsPage() {
     setError(null)
     try {
       const req = await submitTranscriptRequest(payload)
-      setMessage('Your transcript request has been queued. We will notify your institution shortly.')
+      setMessage('Your transcript request has been queued. We will notify your school shortly.')
       setRequests((prev) => [req, ...prev])
       setModalOpen(false)
       window.setTimeout(() => void load(), 3000)
@@ -404,7 +404,7 @@ export default function TranscriptsPage() {
           <p className="mt-1 text-sm text-fg-muted">
             {transcriptConfig?.ordersUiEnabled
               ? t('transcripts.order.sectionHelp')
-              : 'Submit a delivery request to your institution (email, mail, or pickup).'}
+              : 'Submit a delivery request to your school (email, mail, or pickup).'}
           </p>
           <div className="mt-4">
             <button

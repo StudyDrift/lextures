@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchMessagingPolicy, type MessagingPolicy } from '../lib/communication-api'
-import { useManagedLearnerSession } from './use-managed-learner-session'
+import { useIsChildAccount } from './use-is-child-account'
 
 export type MessagingPolicyState = MessagingPolicy & { loading: boolean; error: string | null }
 
@@ -12,7 +12,7 @@ const UNRESTRICTED: MessagingPolicy = { restricted: false, recipients: [] }
  * session is treated as restricted so no free-text address field ever flashes.
  */
 export function useMessagingPolicy(revision = 0): MessagingPolicyState {
-  const kidSession = useManagedLearnerSession()
+  const kidSession = useIsChildAccount()
   const [state, setState] = useState<MessagingPolicyState>({
     ...UNRESTRICTED,
     restricted: kidSession,

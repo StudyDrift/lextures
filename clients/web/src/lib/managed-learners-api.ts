@@ -1,6 +1,8 @@
 import { apiUrl, authorizedFetch } from './api'
-import { getImpersonationToken } from './auth'
-import { endImpersonationSession, startImpersonationSession } from './impersonation'
+import { clearImpersonationToken, getImpersonationToken, setAccessToken, setImpersonationToken } from './auth'
+import { discardImpersonationBackup } from './impersonation'
+import { isManagedLearnerSession } from './managed-learner-session'
+import { applyAuthTokenResponse, clearRefreshToken, clearSessionTokens, getRefreshToken } from './session-tokens'
 
 export type ManagedDependent = {
   id: string
@@ -34,7 +36,9 @@ export async function listDependentCourses(): Promise<DependentCourseEnrollment[
   return data.enrollments ?? []
 }
 
+/** The signed-in adult's managed learners. A child (managed-learner) session has none and never asks. */
 export async function listDependents(): Promise<ManagedDependent[]> {
+  if (isManagedLearnerSession()) return []
   const res = await authorizedFetch('/api/v1/me/dependents')
   if (!res.ok) {
     const raw = await res.json().catch(() => ({}))
@@ -94,6 +98,11 @@ export async function deleteDependent(id: string): Promise<void> {
   }
 }
 
+/**
+ * Starts Learn-as. The parent's own tokens are dropped from this browser (C5): the learner
+ * token becomes the only credential, so getting back to the parent account needs the
+ * parent's password ({@link exitLearnAsToParent}), not just a click.
+ */
 export async function startLearnAs(dependentId: string): Promise<void> {
   const res = await authorizedFetch(`/api/v1/me/dependents/${encodeURIComponent(dependentId)}/sessions`, {
     method: 'POST',
@@ -103,10 +112,78 @@ export async function startLearnAs(dependentId: string): Promise<void> {
     throw new Error((raw as { error?: { message?: string } })?.error?.message || 'Failed to start Learn as')
   }
   const data = (await res.json()) as { accessToken: string }
-  startImpersonationSession(data.accessToken)
+  const parentRefresh = getRefreshToken()
+  discardImpersonationBackup()
+  setImpersonationToken(data.accessToken)
+  // Replace (not clear) the parent access token so screens that read it still see a signed-in learner.
+  setAccessToken(data.accessToken)
+  clearRefreshToken()
+  if (parentRefresh) {
+    // Revoke the parent's refresh token on the server too, so a copy of it cannot restore the parent.
+    try {
+      await fetch(apiUrl('/api/v1/auth/logout'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: parentRefresh }),
+      })
+    } catch {
+      /* best effort: the token is already gone from this browser */
+    }
+  }
 }
 
-export async function exitLearnAs(): Promise<void> {
+export class LearnAsExitError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'LearnAsExitError'
+    this.status = status
+  }
+}
+
+/**
+ * Leaves Learn-as with the parent's password. Returns `restored` when the parent session is
+ * back, or `sign-in` when the parent must sign in again (session expired, or the account
+ * uses MFA). Throws {@link LearnAsExitError} for a wrong password or too many tries.
+ */
+export async function exitLearnAsToParent(password: string): Promise<'restored' | 'sign-in'> {
+  const token = getImpersonationToken()
+  if (!token) {
+    clearSessionTokens()
+    return 'sign-in'
+  }
+  const res = await fetch(apiUrl('/api/v1/me/dependents/sessions/current/exit'), {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  })
+  if (res.status === 401) {
+    // The learner session has ended; the parent signs in again (still needs the password).
+    clearImpersonationToken()
+    clearSessionTokens()
+    return 'sign-in'
+  }
+  if (!res.ok) {
+    const raw = await res.json().catch(() => ({}))
+    const msg = (raw as { error?: { message?: string } })?.error?.message
+    throw new LearnAsExitError(
+      res.status === 403 ? "That password didn't match." : msg || 'Could not leave Learn-as. Try again.',
+      res.status,
+    )
+  }
+  const data = (await res.json()) as Parameters<typeof applyAuthTokenResponse>[0]
+  clearImpersonationToken()
+  if (!data.access_token) {
+    // MFA accounts finish on the sign-in page.
+    clearSessionTokens()
+    return 'sign-in'
+  }
+  applyAuthTokenResponse(data)
+  return 'restored'
+}
+
+/** Ends the Learn-as session on the server and signs this browser out completely. */
+export async function endLearnAsAndSignOut(): Promise<void> {
   const token = getImpersonationToken()
   try {
     if (token) {
@@ -115,8 +192,10 @@ export async function exitLearnAs(): Promise<void> {
         headers: { Authorization: `Bearer ${token}` },
       })
     }
+  } catch {
+    /* still clear locally */
   } finally {
-    // Always restore the parent session locally, even if the revoke call fails (#762).
-    endImpersonationSession()
+    clearImpersonationToken()
+    clearSessionTokens()
   }
 }

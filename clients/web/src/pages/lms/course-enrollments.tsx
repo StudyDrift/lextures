@@ -17,7 +17,10 @@ import { EnrollmentRoleBadge } from './enrollment-role-badge'
 import { EnrollmentGroupsPanel } from './enrollment-groups-panel'
 import { EnrollmentsActionsMenu } from './enrollments-actions-menu'
 import { ConfirmDialog } from '../../components/confirm-dialog'
-import { Button, Dialog } from '../../components/ui'
+import { Button, Dialog, SegmentedControl } from '../../components/ui'
+import { AssignLearnersDialog } from '../../components/enrollment/assign-learners-dialog'
+import { MultiSelectChecklist } from '../../components/enrollment/multi-select-checklist'
+import { useManagedLearners, useTeachesOwnLearners } from '../../hooks/use-family-account'
 import { IconActionTooltip } from '../../components/ui/icon-action-tooltip'
 import { LmsPage } from './lms-page'
 import { usePermission, usePermissions } from '../../context/use-permissions'
@@ -56,10 +59,6 @@ import { readApiErrorMessage } from '../../lib/errors'
 import { formatTimeAgoFromIso } from '../../lib/format-time-ago'
 import { toast, toastSaveOk } from '../../lib/lms-toast'
 import { usePlatformFeatures } from '../../context/platform-features-context'
-import {
-  listDependents,
-  type ManagedDependent,
-} from '../../lib/managed-learners-api'
 import { CoursePageLoadState } from './course-page-load-state'
 import { EnrollmentAvatar } from '../../components/enrollment/enrollment-avatar'
 import { EnrollmentStateBadge } from '../../components/enrollment/enrollment-state-badge'
@@ -167,10 +166,12 @@ export default function CourseEnrollments() {
   const [error, setError] = useState<string | null>(null)
 
   const [modalOpen, setModalOpen] = useState(false)
+  /** Family accounts: enroll managed learners as students without the staff role picker (M3). */
+  const isFamily = useTeachesOwnLearners()
+  const [assignLearnersOpen, setAssignLearnersOpen] = useState(false)
   const [emailListText, setEmailListText] = useState('')
   const [enrollModalTab, setEnrollModalTab] = useState<'email' | 'managed'>('email')
-  const [managedDependents, setManagedDependents] = useState<ManagedDependent[]>([])
-  const [managedDepsLoading, setManagedDepsLoading] = useState(false)
+  const { learners: managedDependents, loading: managedDepsLoading } = useManagedLearners()
   const [selectedLearnerIds, setSelectedLearnerIds] = useState<string[]>([])
   const [courseScopedRoles, setCourseScopedRoles] = useState<CourseScopedAppRole[]>([])
   const [rolesLoading, setRolesLoading] = useState(false)
@@ -559,25 +560,6 @@ export default function CourseEnrollments() {
   }, [])
 
 
-  useEffect(() => {
-    if (!modalOpen || !ffHomeschoolManagedLearners) return
-    let cancelled = false
-    setManagedDepsLoading(true)
-    void listDependents()
-      .then((rows) => {
-        if (!cancelled) setManagedDependents(rows)
-      })
-      .catch(() => {
-        if (!cancelled) setManagedDependents([])
-      })
-      .finally(() => {
-        if (!cancelled) setManagedDepsLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [modalOpen, ffHomeschoolManagedLearners])
-
   const closeEditModal = useCallback(() => {
     setEditTarget(null)
     setEditBuiltinCourseRole('')
@@ -775,7 +757,7 @@ export default function CourseEnrollments() {
     if (!courseCode) return
     if (usingManaged) {
       if (selectedLearnerIds.length === 0) {
-        setAddMessage('Select at least one managed learner.')
+        setAddMessage('Select at least one learner.')
         setAddStatus('error')
         return
       }
@@ -1025,11 +1007,13 @@ export default function CourseEnrollments() {
             </h1>
             <EnrollmentsActionsMenu
               disabled={permLoading}
-              canEnrollSelfAsStudent={canEnrollSelfAsStudent}
+              canEnrollSelfAsStudent={canEnrollSelfAsStudent && !isFamily}
               onEnrollAsStudent={() => void onEnrollAsStudent()}
               enrollAsStudentBusy={selfStudentStatus === 'loading'}
+              onAssignLearners={isFamily ? () => setAssignLearnersOpen(true) : undefined}
               onAddEnrollment={() => {
                 setModalOpen(true)
+                setEnrollModalTab(isFamily && ffHomeschoolManagedLearners ? 'managed' : 'email')
                 setAddCourseRole('student')
                 setAddMessage(null)
                 setAddStatus('idle')
@@ -1721,48 +1705,25 @@ export default function CourseEnrollments() {
         </div>
       )}
 
-      {modalOpen && (
-        <div
-          className={LMS_MODAL_OVERLAY_CLASS}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="add-enrollment-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeModal()
-          }}
-        >
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-border-default bg-surface-raised shadow-xl dark:border-border-default dark:bg-surface-raised">
-            <div className="flex items-center justify-between border-b border-border-default px-4 py-3 dark:border-border-default">
-              <h3 id="add-enrollment-title" className="text-sm font-semibold text-fg-default">
-                Add enrollment
-              </h3>
-              <button
-                type="button"
-                onClick={() => closeModal()}
-                className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-sunken hover:text-fg-default"
-                aria-label="Close"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={(e) => void onSubmitAddEnrollments(e)} className="p-4">
+      <Dialog
+        open={modalOpen}
+        onClose={closeModal}
+        title={'Add enrollment'}
+        closeLabel="Close"
+        size="md"
+      >
+            <form onSubmit={(e) => void onSubmitAddEnrollments(e)}>
               {ffHomeschoolManagedLearners ? (
-                <div className="mb-4 flex gap-1 rounded-xl bg-surface-sunken p-1">
-                  <button
-                    type="button"
-                    className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${enrollModalTab === 'managed' ? 'bg-surface-raised text-fg-default shadow-sm' : 'text-fg-muted'}`}
-                    onClick={() => setEnrollModalTab('managed')}
-                  >
-                    Managed learners
-                  </button>
-                  <button
-                    type="button"
-                    className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${enrollModalTab === 'email' ? 'bg-surface-raised text-fg-default shadow-sm' : 'text-fg-muted'}`}
-                    onClick={() => setEnrollModalTab('email')}
-                  >
-                    Email
-                  </button>
-                </div>
+                <SegmentedControl<'managed' | 'email'>
+                  className="mb-4"
+                  label="Add by"
+                  options={[
+                    { value: 'managed', label: 'Your learners' },
+                    { value: 'email', label: 'Email' },
+                  ]}
+                  value={enrollModalTab}
+                  onChange={setEnrollModalTab}
+                />
               ) : null}
 
               {ffHomeschoolManagedLearners && enrollModalTab === 'managed' ? (
@@ -1771,40 +1732,26 @@ export default function CourseEnrollments() {
                     <p className="text-sm text-fg-muted">Loading learners…</p>
                   ) : managedDependents.length === 0 ? (
                     <p className="text-sm text-fg-muted">
-                      No managed learners yet.{' '}
-                      <Link to="/learners" className="text-indigo-600 hover:underline dark:text-indigo-400">
+                      No learners yet.{' '}
+                      <Link to="/learners" className="text-accent-fg hover:underline">
                         Add learners
                       </Link>
                     </p>
                   ) : (
-                    <ul className="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-border-default p-2">
-                      {managedDependents.map((d) => {
-                        const checked = selectedLearnerIds.includes(d.id)
-                        return (
-                          <li key={d.id}>
-                            <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-sunken">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => {
-                                  setSelectedLearnerIds((prev) =>
-                                    checked ? prev.filter((id) => id !== d.id) : [...prev, d.id],
-                                  )
-                                }}
-                                disabled={addStatus === 'loading'}
-                              />
-                              <span className="font-medium text-fg-default">{d.displayName}</span>
-                              {d.gradeLevel ? (
-                                <span className="text-xs text-fg-muted">Grade {d.gradeLevel}</span>
-                              ) : null}
-                            </label>
-                          </li>
-                        )
-                      })}
-                    </ul>
+                    <MultiSelectChecklist
+                      legend="Learners"
+                      items={managedDependents.map((d) => ({
+                        id: d.id,
+                        label: d.displayName,
+                        description: d.gradeLevel ? `Grade ${d.gradeLevel}` : undefined,
+                      }))}
+                      selected={selectedLearnerIds}
+                      onChange={setSelectedLearnerIds}
+                      disabled={addStatus === 'loading'}
+                    />
                   )}
                   <p className="mt-2 text-xs text-fg-muted">
-                    Enrolls as active students (no invitation email).
+                    Adds them as students. No invitation email is sent.
                   </p>
                 </div>
               ) : (
@@ -1830,6 +1777,7 @@ export default function CourseEnrollments() {
                 </>
               )}
 
+              {enrollModalTab === 'managed' || isFamily ? null : (
               <div className="mt-4">
                 <label htmlFor="enrollment-role" className="text-xs font-medium text-fg-muted">
                   Role
@@ -1851,8 +1799,9 @@ export default function CourseEnrollments() {
                   ) : null}
                 </select>
               </div>
+              )}
 
-              {isCourseCreator && !addCourseRole.trim() && (
+              {isCourseCreator && !addCourseRole.trim() && enrollModalTab !== 'managed' && !isFamily && (
                 <div className="mt-4">
                   <label htmlFor="enrollment-app-role" className="text-xs font-medium text-fg-muted">
                     Course-scoped app role
@@ -1902,25 +1851,28 @@ export default function CourseEnrollments() {
                 </p>
               )}
               <div className="mt-4 flex flex-wrap justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => closeModal()}
-                  className="rounded-xl px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-sunken"
-                >
+                <Button type="button" variant="ghost" onClick={() => closeModal()}>
                   Close
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitDisabled}
-                  className="rounded-xl bg-accent-solid px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
-                >
+                </Button>
+                <Button type="submit" disabled={submitDisabled}>
                   {addStatus === 'loading' ? 'Adding…' : 'Add'}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Dialog>
+
+      {courseCode ? (
+        <AssignLearnersDialog
+          open={assignLearnersOpen}
+          onClose={() => setAssignLearnersOpen(false)}
+          courseCode={courseCode}
+          courseTitle={courseTitle ?? undefined}
+          onAssigned={() => {
+            void loadEnrollments()
+            invalidateChecklist(courseCode)
+          }}
+        />
+      ) : null}
 
       <Dialog
         open={stateChangeTarget !== null}

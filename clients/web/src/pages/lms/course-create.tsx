@@ -32,13 +32,20 @@ import {
   templateSectionsToSyllabus,
 } from './course-create-templates'
 import { CourseFeaturesSection } from './course-features-section'
+import { useTeachesOwnLearners } from '../../hooks/use-family-account'
 import { GradeLevelMultiSelect } from '../../components/lms/grade-level-multi-select'
 
 const BLANK_TEMPLATE_ID = 'blank'
 const TOTAL_STEPS = 4
 
+/**
+ * Family syllabus ("Homeschool / K–12") by default for parent accounts and for accounts with no
+ * organization (the hosted homeschool app). Managed learners are checked separately via
+ * `useTeachesOwnLearners` once they load.
+ */
 function viewerPrefersFamilySyllabus(): boolean {
-  return getAccountType() === 'parent'
+  if (getAccountType() === 'parent') return true
+  return (decodeJwtPayload(getAccessToken())?.org_id ?? '').trim() === ''
 }
 
 type CourseMode = 'traditional' | 'competency_based'
@@ -109,6 +116,12 @@ export default function CourseCreate() {
   const [selectedTermId, setSelectedTermId] = useState<string>('')
   const [selectedGradeLevels, setSelectedGradeLevels] = useState<string[]>([])
   const [skipFirstModule, setSkipFirstModule] = useState(false)
+  const isFamily = useTeachesOwnLearners()
+
+  useEffect(() => {
+    if (!isFamily) return
+    setSelectedTemplateId((prev) => resolveSyllabusTemplateAfterBasics(prev, selectedGradeLevels, true))
+  }, [isFamily, selectedGradeLevels])
 
   useEffect(() => {
     if (!orgId || viewerPrefersFamilySyllabus()) return
@@ -184,7 +197,7 @@ export default function CourseCreate() {
         resolveSyllabusTemplateAfterBasics(
           prev,
           selectedGradeLevels,
-          viewerPrefersFamilySyllabus() || familyOrg,
+          viewerPrefersFamilySyllabus() || familyOrg || isFamily,
         ),
       )
       setStep(2)
@@ -955,6 +968,7 @@ export default function CourseCreate() {
                 courseCode={createdCourse.courseCode}
                 course={createdCourse}
                 onCourseUpdated={setCreatedCourse}
+                variant="create"
               />
               <div className="flex flex-wrap gap-3">
                 <button

@@ -15,6 +15,15 @@ import {
 } from '../lib/platform-features'
 import { applyTypeScaleFlag } from '../lib/apply-type-scale-flag'
 
+/** Server-setup gates for course tools (not part of the shared snapshot type). */
+function siteToolGates(data: object): { diagnosticAssessmentsEnabled?: boolean; srsPracticeEnabled?: boolean } {
+  const d = data as { diagnosticAssessmentsEnabled?: unknown; srsPracticeEnabled?: unknown }
+  return {
+    diagnosticAssessmentsEnabled:
+      typeof d.diagnosticAssessmentsEnabled === 'boolean' ? d.diagnosticAssessmentsEnabled : undefined,
+    srsPracticeEnabled: typeof d.srsPracticeEnabled === 'boolean' ? d.srsPracticeEnabled : undefined,
+  }
+}
 export type PlatformFeatures = {
   studentProgressEnabled: boolean
   atRiskAlertsEnabled: boolean
@@ -147,6 +156,9 @@ export type PlatformFeatures = {
   /** @deprecated AP.9 — use aiConfigured */
   openRouterConfigured: boolean
   aiConfigured: boolean
+  /** Site-level gates for course tools that need server setup. Absent until features load. */
+  diagnosticAssessmentsEnabled?: boolean
+  srsPracticeEnabled?: boolean
   /** True when this API process can launch LTI. Absent until features load. */
   ltiRuntimeEnabled?: boolean
   aiProvidersConfigured: string[]
@@ -619,6 +631,7 @@ export function PlatformFeaturesProvider({ children }: { children: ReactNode }) 
           aiDisclosureEnabled: data.aiDisclosureEnabled === true,
           openRouterConfigured: data.openRouterConfigured === true,
           aiConfigured: data.aiConfigured === true,
+          ...siteToolGates(data),
           ltiRuntimeEnabled:
             typeof data.ltiRuntimeEnabled === 'boolean' ? data.ltiRuntimeEnabled : undefined,
           aiProvidersConfigured: Array.isArray(data.aiProvidersConfigured)

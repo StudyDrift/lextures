@@ -9,6 +9,8 @@ export type StarterSubject = {
 export type StarterModuleSummary = {
   title: string
   pageCount: number
+  /** Title of the module's auto-graded check ("Quick check"), when it has one. */
+  quizTitle?: string
 }
 
 export type StarterSummary = {
@@ -28,9 +30,16 @@ export type StarterPage = {
   markdown: string
 }
 
+/** Preview of a module's auto-graded check; answers are not sent. */
+export type StarterQuizPreview = {
+  title: string
+  questionCount: number
+}
+
 export type StarterModule = {
   title: string
   pages: StarterPage[]
+  quiz?: StarterQuizPreview
 }
 
 export type StarterDetail = Omit<StarterSummary, 'modules'> & {
@@ -49,6 +58,7 @@ export type StarterCopyResult = {
   source?: string
   enrolled: boolean
   learnerUserId?: string
+  learnerUserIds?: string[]
 }
 
 async function readError(res: Response, fallback: string): Promise<Error> {
@@ -75,14 +85,19 @@ export async function getStarterCourse(slug: string): Promise<StarterDetail> {
   return (await res.json()) as StarterDetail
 }
 
+/**
+ * Copies a starter course and, when `learnerUserIds` is non-empty, enrolls every listed learner in the
+ * same request. The server enrolls all of them or none (and then removes the copy), so a failure is
+ * always reported here and safe to retry.
+ */
 export async function copyStarterCourse(
   slug: string,
-  learnerUserId?: string,
+  learnerUserIds: readonly string[] = [],
 ): Promise<StarterCopyResult> {
   const res = await authorizedFetch(`/api/v1/starter-library/${encodeURIComponent(slug)}/use`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ learnerUserId: learnerUserId ?? '' }),
+    body: JSON.stringify({ learnerUserIds }),
   })
   if (!res.ok) throw await readError(res, 'Could not copy this course.')
   return (await res.json()) as StarterCopyResult
@@ -92,7 +107,7 @@ export async function generateStarterCourse(input: {
   gradeBand: string
   subject: string
   focus?: string
-  learnerUserId?: string
+  learnerUserIds?: readonly string[]
 }): Promise<StarterCopyResult> {
   const res = await authorizedFetch('/api/v1/starter-library/generate', {
     method: 'POST',

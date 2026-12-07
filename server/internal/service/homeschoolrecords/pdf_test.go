@@ -11,9 +11,9 @@ import (
 func TestBuildHoursLogPDF(t *testing.T) {
 	log := HoursLog{
 		From: "2025-08-01", To: "2026-07-31", SchoolYear: "2025-2026",
-		Entries: []LogRow{{Date: "2025-09-01", Subject: "Reading", Hours: 1.25, Source: "offline", Editable: true, Notes: "Library"}},
+		Entries:         []LogRow{{Date: "2025-09-01", Subject: "Reading", Hours: 1.25, Source: "offline", Editable: true, Notes: "Library"}},
 		TotalsBySubject: []SubjectTotal{{Subject: "Reading", Hours: 1.25}},
-		TotalHours: 1.25,
+		TotalHours:      1.25,
 	}
 	b, err := BuildHoursLogPDF(HoursLogPDFInput{
 		SchoolName: "Willden Academy", StudentName: "Kid One", SchoolYear: "2025-2026",
@@ -28,12 +28,14 @@ func TestBuildHoursLogPDF(t *testing.T) {
 }
 
 func TestBuildTranscriptPDF_Signature(t *testing.T) {
+	one := 1.0
 	b, err := BuildTranscriptPDF(TranscriptPDFInput{
-		SchoolName: "Willden Academy", StudentName: "Kid One", SchoolYear: "2025-2026",
+		SchoolName: "Willden Academy", StudentName: "Kid One", GradeLevel: "3", SchoolYear: "2025-2026",
 		GeneratedAt: time.Now().UTC(),
-		Courses: []homeschoolrecords.TranscriptCourse{{
-			CourseCode: "MATH1", Title: "Math", Credits: 1, FinalGrade: "A", TermLabel: "Fall",
-		}},
+		Courses: []homeschoolrecords.TranscriptCourse{
+			{CourseCode: "MATH1", Title: "Math", Credits: &one, FinalGrade: "A", TermLabel: "Fall"},
+			{CourseCode: "C-4BYQ4J", Title: "Starter", FinalGrade: homeschoolrecords.InProgressGrade},
+		},
 	})
 	if err != nil {
 		t.Fatal(err)

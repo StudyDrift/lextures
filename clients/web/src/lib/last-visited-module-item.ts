@@ -1,4 +1,14 @@
-const STORAGE_KEY = 'lextures:last-module-item:v1'
+import { getBearerToken } from './auth'
+import { decodeJwtSub } from './jwt-payload'
+
+/**
+ * Continue pointers are stored per active identity (C6): the bearer token's `sub`, which is the
+ * managed learner during Learn-as / family-device sessions and the parent otherwise. Two people
+ * on one browser never share a pointer.
+ */
+const STORAGE_KEY_PREFIX = 'lextures:last-module-item:v2:'
+/** Pre-C6 key shared by every account on the browser. Its owner is unknown, so it is dropped. */
+const LEGACY_STORAGE_KEY = 'lextures:last-module-item:v1'
 
 export type LastVisitedModuleKind =
   | 'content_page'
@@ -19,10 +29,28 @@ export type LastVisitedModuleEntry = {
 
 type StoreShape = Record<string, LastVisitedModuleEntry>
 
-function readStore(): StoreShape {
-  if (typeof localStorage === 'undefined') return {}
+function dropLegacyStore() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    localStorage.removeItem(LEGACY_STORAGE_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Storage key for the signed-in identity, or null when nobody is signed in. */
+function storageKey(): string | null {
+  if (typeof localStorage === 'undefined') return null
+  const sub = decodeJwtSub(getBearerToken())
+  if (!sub) return null
+  return `${STORAGE_KEY_PREFIX}${sub}`
+}
+
+function readStore(): StoreShape {
+  const key = storageKey()
+  if (!key) return {}
+  dropLegacyStore()
+  try {
+    const raw = localStorage.getItem(key)
     if (!raw) return {}
     const o = JSON.parse(raw) as unknown
     if (!o || typeof o !== 'object') return {}
@@ -33,9 +61,10 @@ function readStore(): StoreShape {
 }
 
 function writeStore(next: StoreShape) {
-  if (typeof localStorage === 'undefined') return
+  const key = storageKey()
+  if (!key) return
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    localStorage.setItem(key, JSON.stringify(next))
   } catch {
     /* quota / private mode */
   }

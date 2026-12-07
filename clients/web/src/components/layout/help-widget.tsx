@@ -126,7 +126,8 @@ function HelpWidgetPanel({ open, onClose }: { open: boolean; onClose: () => void
         const locale = (i18n.language || 'en').split('-')[0]
         const res = await authorizedFetch(
           `/api/v1/help/contextual-articles?route=${encodeURIComponent(pathname)}&locale=${encodeURIComponent(locale)}`,
-          { signal: withTimeout() },
+          // Own timeout too, so retries of a failing endpoint cannot hold the panel on "Loading…".
+          { signal: withTimeout(), timeoutMs: FETCH_TIMEOUT_MS },
         )
         const data = res.ok ? ((await res.json()) as { articles: HelpArticle[] } | null) : null
         if (!cancelled) {

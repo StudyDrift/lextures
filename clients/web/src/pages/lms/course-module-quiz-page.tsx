@@ -1,3 +1,4 @@
+import { ItemPublishBar } from '../../components/lms/item-publish-bar'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDateTime } from '../../lib/format'
@@ -409,7 +410,7 @@ function ImportQuestionsMenu({
 export default function CourseModuleQuizPage() {
   const { courseCode, itemId } = useParams<{ courseCode: string; itemId: string }>()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { allows, loading: permLoading } = usePermissions()
   const outlet = useOutletContext<{ course?: CoursePublic | null } | null>()
   const outletCourse = outlet?.course ?? null
@@ -939,6 +940,18 @@ export default function CourseModuleQuizPage() {
     setDraftReplaceWithFinal(replaceWithFinal)
     setEditingContent(true)
   }
+
+  // `?edit=1` (set right after creating a quiz) opens the editor once the quiz loads.
+  const openEditorOnLoad = searchParams.get('edit') === '1'
+  useEffect(() => {
+    if (!openEditorOnLoad || loading || loadError || !canEdit || editingContent) return
+    beginEditContent()
+    const next = new URLSearchParams(searchParams)
+    next.delete('edit')
+    setSearchParams(next, { replace: true })
+    // beginEditContent reads the loaded quiz; run once when loading settles.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openEditorOnLoad, loading, loadError, canEdit])
 
   function cancelEditContent() {
     setSaveError(null)
@@ -1488,6 +1501,9 @@ export default function CourseModuleQuizPage() {
           ← Back to modules
         </Link>
       </p>
+      {canEdit && courseCode && itemId && !loading && !loadError ? (
+        <ItemPublishBar courseCode={courseCode} itemId={itemId} kindLabel="quiz" />
+      ) : null}
 
       {!canEdit && studentQuizBanner ? (
         <p

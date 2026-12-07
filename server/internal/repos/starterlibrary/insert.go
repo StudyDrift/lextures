@@ -3,13 +3,16 @@ package starterlibrary
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/lextures/lextures/server/internal/models/coursemodulequiz"
 	"github.com/lextures/lextures/server/internal/repos/coursestructure"
 )
 
@@ -17,15 +20,26 @@ import (
 type Page struct {
 	Title    string
 	Markdown string
+	// StaffOnly pages are inserted unpublished so only course staff (the parent) see them.
+	StaffOnly bool
 }
 
-// Module is a module and its pages.
+// Quiz is an auto-graded quiz inserted after a module's pages.
+type Quiz struct {
+	Title     string
+	Markdown  string
+	Questions []coursemodulequiz.QuizQuestion
+}
+
+// Module is a module, its pages, and an optional quiz.
 type Module struct {
 	Title string
 	Pages []Page
+	Quiz  *Quiz
 }
 
-// InsertPublishedOutline inserts modules and content pages as published in one transaction.
+// InsertPublishedOutline inserts modules, content pages, and quizzes in one transaction.
+// Everything is published except pages marked StaffOnly.
 func InsertPublishedOutline(ctx context.Context, pool *pgxpool.Pool, courseID uuid.UUID, modules []Module) error {
 	if pool == nil {
 		return errors.New("db pool is nil")
@@ -77,9 +91,9 @@ RETURNING id
 			if err := tx.QueryRow(ctx, `
 INSERT INTO course.course_structure_items (
 	course_id, sort_order, kind, title, parent_id, published, visible_from, archived
-) VALUES ($1, $2, 'content_page', $3, $4, true, NULL, false)
+) VALUES ($1, $2, 'content_page', $3, $4, $5, NULL, false)
 RETURNING id
-`, courseID, pi, pageTitle, moduleID).Scan(&pageID); err != nil {
+`, courseID, pi, pageTitle, moduleID, !page.StaffOnly).Scan(&pageID); err != nil {
 				return fmt.Errorf("insert page %q: %w", pageTitle, err)
 			}
 			if _, err := tx.Exec(ctx, `
@@ -89,7 +103,51 @@ VALUES ($1, $2)
 				return fmt.Errorf("insert page body %q: %w", pageTitle, err)
 			}
 		}
+		if mod.Quiz != nil && len(mod.Quiz.Questions) > 0 {
+			if err := insertQuiz(ctx, tx, courseID, moduleID, len(mod.Pages), *mod.Quiz); err != nil {
+				return err
+			}
+		}
 	}
 
 	return tx.Commit(ctx)
+}
+
+// insertQuiz adds a published, auto-graded quiz worth one point per question.
+// Retakes are unlimited and the highest attempt counts.
+func insertQuiz(ctx context.Context, tx pgx.Tx, courseID, moduleID uuid.UUID, sortOrder int, quiz Quiz) error {
+	title := strings.TrimSpace(quiz.Title)
+	if title == "" {
+		title = "Quick check"
+	}
+	if err := coursestructure.ValidateItemTitle(title); err != nil {
+		return err
+	}
+	qJSON, err := json.Marshal(quiz.Questions)
+	if err != nil {
+		return fmt.Errorf("encode quiz %q: %w", title, err)
+	}
+	var points int32
+	for _, q := range quiz.Questions {
+		points += q.Points
+	}
+	var quizID uuid.UUID
+	if err := tx.QueryRow(ctx, `
+INSERT INTO course.course_structure_items (
+	course_id, sort_order, kind, title, parent_id, published, visible_from, archived
+) VALUES ($1, $2, 'quiz', $3, $4, true, NULL, false)
+RETURNING id
+`, courseID, sortOrder, title, moduleID).Scan(&quizID); err != nil {
+		return fmt.Errorf("insert quiz %q: %w", title, err)
+	}
+	if _, err := tx.Exec(ctx, `
+INSERT INTO course.module_quizzes (
+	structure_item_id, markdown, questions_json, points_worth,
+	max_attempts, unlimited_attempts, grade_attempt_policy,
+	show_score_timing, review_visibility, review_when, late_submission_policy, updated_at
+) VALUES ($1, $2, $3::jsonb, $4, 1, true, 'highest', 'immediate', 'full', 'after_submit', 'allow', NOW())
+`, quizID, quiz.Markdown, qJSON, points); err != nil {
+		return fmt.Errorf("insert quiz body %q: %w", title, err)
+	}
+	return nil
 }

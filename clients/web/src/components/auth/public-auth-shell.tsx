@@ -15,7 +15,7 @@ type PublicAuthShellProps = {
  */
 export function PublicAuthShell({ children, orgSlug = null }: PublicAuthShellProps) {
   return (
-    <div className="lex-auth-scene min-h-dvh text-stone-900">
+    <div className="lex-auth-scene min-h-dvh text-fg-default">
       <Suspense fallback={null}>
         <MaintenanceStatusBanner orgSlug={orgSlug} />
       </Suspense>

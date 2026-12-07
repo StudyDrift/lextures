@@ -29,6 +29,7 @@ func (d Deps) registerManagedLearnersRoutes(r chi.Router) {
 	r.Post("/api/v1/me/dependents", d.handleCreateDependent())
 	// Static session exit before parameterized routes.
 	r.Delete("/api/v1/me/dependents/sessions/current", d.handleEndDependentSession())
+	r.Post(learnAsExitPath, d.handleExitDependentSessionToParent())
 	r.Post("/api/v1/me/dependents/{id}/sessions", d.handleStartDependentSession())
 	r.Patch("/api/v1/me/dependents/{id}", d.handlePatchDependent())
 	r.Delete("/api/v1/me/dependents/{id}", d.handleDeleteDependent())
@@ -53,8 +54,8 @@ func (d Deps) managedLearnerGuardMiddleware() func(http.Handler) http.Handler {
 			}
 			path := r.URL.Path
 			method := r.Method
-			// Always allow exiting Learn-as.
-			if method == http.MethodDelete && path == exitPath {
+			// Always allow ending Learn-as, and returning to the parent with the parent's password (C5).
+			if (method == http.MethodDelete && path == exitPath) || (method == http.MethodPost && path == learnAsExitPath) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -78,6 +79,14 @@ func (d Deps) managedLearnerGuardMiddleware() func(http.Handler) http.Handler {
 				blocked = true
 			case path == "/api/v1/me/password" || strings.HasSuffix(path, "/change-password"):
 				blocked = method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions
+			case method == http.MethodPost && (path == "/api/v1/courses" || path == "/api/v1/courses/import/from-course"):
+				// Child mode (C4): learners cannot create or copy courses.
+				blocked = true
+			case path == "/api/v1/starter-library" || strings.HasPrefix(path, "/api/v1/starter-library/"):
+				blocked = true
+			case path == "/api/v1/feedback" && method == http.MethodPost:
+				// Free-text feedback to staff is not offered to children (C4; under-13 data collection).
+				blocked = true
 			case path == "/api/v1/settings/account" && method == http.MethodDelete:
 				// Kid Settings (#775) never offers account deletion; the parent removes learners.
 				blocked = true
@@ -279,38 +288,14 @@ func (d Deps) handleEndDependentSession() http.HandlerFunc {
 		if !d.managedLearnersEnabled(w) {
 			return
 		}
-		if d.JWTSigner == nil {
-			apierr.WriteJSON(w, http.StatusUnauthorized, apierr.CodeUnauthorized, "Sign in required.")
-			return
-		}
-		token, ok := auth.BearerToken(r.Header)
-		if !ok || auth.JWTType(token) != "managed_learner" {
-			apierr.WriteJSON(w, http.StatusForbidden, apierr.CodeForbidden, "Not in a Learn-as session.")
-			return
-		}
-		ml, err := d.JWTSigner.VerifyManagedLearner(token)
-		if err != nil {
-			if errors.Is(err, auth.ErrExpiredToken) {
-				apierr.WriteJSON(w, http.StatusUnauthorized, apierr.CodeUnauthorized, "Learn-as session expired.")
-				return
-			}
-			apierr.WriteJSON(w, http.StatusUnauthorized, apierr.CodeUnauthorized, "Invalid Learn-as session.")
-			return
-		}
-		actorID, err := uuid.Parse(ml.ActorID)
-		if err != nil {
-			apierr.WriteJSON(w, http.StatusUnauthorized, apierr.CodeUnauthorized, "Invalid Learn-as session.")
-			return
-		}
-		targetID, err := uuid.Parse(ml.TargetUserID)
-		if err != nil {
-			apierr.WriteJSON(w, http.StatusUnauthorized, apierr.CodeUnauthorized, "Invalid Learn-as session.")
+		sess, ok := d.learnAsSessionFromRequest(w, r)
+		if !ok {
 			return
 		}
 		if err := managedlearners.EndSession(r.Context(), d.Pool, managedlearners.EndSessionParams{
-			JTI:          ml.JTI,
-			ActorID:      actorID,
-			TargetUserID: targetID,
+			JTI:          sess.jti,
+			ActorID:      sess.actor,
+			TargetUserID: sess.target,
 		}); err != nil {
 			apierr.WriteJSON(w, http.StatusServiceUnavailable, apierr.CodeInternal, "Failed to end Learn-as session.")
 			return

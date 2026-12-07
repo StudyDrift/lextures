@@ -60,6 +60,7 @@ vi.mock('../../../lib/course-feed-api', () => ({
 
 vi.mock('../../../lib/auth', () => ({
   getJwtSubject: () => 'user-1',
+  getBearerToken: () => null,
 }))
 
 vi.mock('../../../components/checklist/checklist-dashboard-card-container', () => ({

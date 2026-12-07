@@ -1,17 +1,26 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   authCardClass,
-  authFieldClass,
+  authErrorTextClass,
   authMutedLinkClass,
   authPrimaryButtonClass,
+  authSubtitleClass,
+  authTitleClass,
 } from '../components/auth/auth-field-classes'
+import {
+  DEFAULT_PASSWORD_POLICY,
+  validateNewPassword,
+  validatePasswordConfirm,
+} from '../components/auth/auth-validation'
+import { NewPasswordField } from '../components/auth/new-password-field'
+import { checkPassword, usePasswordPolicy } from '../components/auth/password-check'
 import { PublicAuthShell } from '../components/auth/public-auth-shell'
 import { BrandLogo } from '../components/brand-logo'
+import { Button, Field, PasswordInput } from '../components/ui'
 import { getAccessToken } from '../lib/auth'
-import { apiUrl } from '../lib/api'
 import { consumeParentInvite } from '../lib/parent-assign-api'
-import { passwordStrengthEnglish, passwordStrengthKey, type PasswordStrengthKey } from '../lib/password-strength'
 
 export default function ActivateParentPage() {
   const [searchParams] = useSearchParams()
@@ -20,40 +29,19 @@ export default function ActivateParentPage() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'done'>('idle')
+  const { t } = useTranslation('auth')
   const [message, setMessage] = useState<string | null>(null)
-  const [policy, setPolicy] = useState<{
-    minLength: number
-  } | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      try {
-        const res = await fetch(apiUrl('/api/v1/auth/password-policy'))
-        const raw: unknown = await res.json().catch(() => ({}))
-        if (!res.ok || cancelled) return
-        const p = raw as { minLength?: number }
-        setPolicy({
-          minLength: typeof p.minLength === 'number' ? p.minLength : 8,
-        })
-      } catch {
-        /* ignore */
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const minLen = policy?.minLength ?? 8
-  const strengthKey: PasswordStrengthKey = passwordStrengthKey(password)
-  const strengthLabel = passwordStrengthEnglish(strengthKey)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [confirmError, setConfirmError] = useState<string | null>(null)
+  const [passwordBreached, setPasswordBreached] = useState(false)
+  const policy = usePasswordPolicy()
+  const effectivePolicy = policy ?? DEFAULT_PASSWORD_POLICY
 
   if (getAccessToken()) {
     return <Navigate to="/parent" replace />
   }
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setMessage(null)
     if (!tokenFromUrl.trim()) {
@@ -61,14 +49,14 @@ export default function ActivateParentPage() {
       setMessage('This page needs a valid activate link from your invite email.')
       return
     }
-    if (password !== confirm) {
-      setStatus('error')
-      setMessage('Passwords do not match.')
-      return
-    }
-    if (password.length < minLen) {
-      setStatus('error')
-      setMessage(`Password must be at least ${minLen} characters.`)
+    const passwordKey = validateNewPassword(password, effectivePolicy)
+    const confirmKey = passwordKey ? null : validatePasswordConfirm(password, confirm)
+    setPasswordError(passwordKey ? t(passwordKey, { minLength: effectivePolicy.minLength }) : null)
+    setConfirmError(confirmKey ? t(confirmKey) : null)
+    if (passwordKey || confirmKey || passwordBreached) {
+      e.currentTarget
+        .querySelector<HTMLInputElement>(confirmKey ? '#activate-confirm' : '#activate-password')
+        ?.focus()
       return
     }
 
@@ -79,6 +67,14 @@ export default function ActivateParentPage() {
       setMessage(data.message)
     } catch (err) {
       setStatus('error')
+      // The invite endpoint only returns a message string; ask the password check whether
+      // the rejection was a breach hit so we can explain it next to the field.
+      const check = await checkPassword(password)
+      if (check?.breached) {
+        setPasswordBreached(true)
+        document.getElementById('activate-password')?.focus()
+        return
+      }
       setMessage(err instanceof Error ? err.message : 'Could not activate your account.')
     }
   }
@@ -89,10 +85,8 @@ export default function ActivateParentPage() {
         <div className="mb-5 flex justify-center px-2">
           <BrandLogo className="mx-auto h-14 w-auto max-w-[min(100%,240px)] object-contain" />
         </div>
-        <h1 className="lex-auth-display text-[1.7rem] leading-snug text-stone-900">
-          Activate parent account
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-fg-muted">
+        <h1 className={authTitleClass}>Activate parent account</h1>
+        <p className={authSubtitleClass}>
           Set a password to connect to your child&apos;s Family dashboard.
         </p>
       </header>
@@ -100,7 +94,7 @@ export default function ActivateParentPage() {
       <div className={authCardClass}>
         {status === 'done' ? (
           <div className="space-y-4 text-center">
-            <p className="text-sm text-stone-700 dark:text-fg-muted" role="status">
+            <p className="text-sm text-fg-muted" role="status">
               {message}
             </p>
             <Link to="/login" state={{ from: '/parent' }} className={`inline-block text-sm ${authMutedLinkClass}`}>
@@ -108,57 +102,48 @@ export default function ActivateParentPage() {
             </Link>
           </div>
         ) : (
-          <form className="space-y-5" onSubmit={onSubmit}>
+          <form className="space-y-5" onSubmit={onSubmit} noValidate>
             {!tokenFromUrl.trim() ? (
               <p className="text-sm text-warning-fg" role="status">
                 Missing token. Open the link from your invite email, or ask school staff to resend it.
               </p>
             ) : null}
-            <div>
-              <label
-                htmlFor="activate-password"
-                className="mb-1.5 block text-sm font-medium text-stone-800 dark:text-fg-default"
-              >
-                New password
-              </label>
-              <input
-                id="activate-password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={authFieldClass}
-                required
-              />
-              {password ? (
-                <p className="mt-1 text-xs text-stone-500">Strength: {strengthLabel}</p>
-              ) : null}
-            </div>
-            <div>
-              <label
-                htmlFor="activate-confirm"
-                className="mb-1.5 block text-sm font-medium text-stone-800 dark:text-fg-default"
-              >
-                Confirm password
-              </label>
-              <input
+            <NewPasswordField
+              id="activate-password"
+              label="New password"
+              value={password}
+              onChange={(v) => {
+                setPassword(v)
+                if (passwordError) setPasswordError(null)
+              }}
+              policy={policy}
+              error={passwordError}
+              breached={passwordBreached}
+              onBreachedChange={setPasswordBreached}
+            />
+            <Field htmlFor="activate-confirm" label="Confirm password" error={confirmError ?? undefined}>
+              <PasswordInput
                 id="activate-confirm"
-                type="password"
+                name="confirm"
                 autoComplete="new-password"
+                aria-required
                 value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                className={authFieldClass}
-                required
+                onChange={(e) => {
+                  setConfirm(e.target.value)
+                  if (confirmError) setConfirmError(null)
+                }}
+                showLabel={t('auth.password.show')}
+                hideLabel={t('auth.password.hide')}
               />
-            </div>
+            </Field>
             {status === 'error' && message ? (
-              <p className="text-sm text-danger-fg" role="alert">
+              <p className={authErrorTextClass} role="alert">
                 {message}
               </p>
             ) : null}
-            <button type="submit" className={authPrimaryButtonClass} disabled={status === 'loading'}>
+            <Button type="submit" loading={status === 'loading'} className={authPrimaryButtonClass}>
               {status === 'loading' ? 'Activating…' : 'Activate account'}
-            </button>
+            </Button>
           </form>
         )}
       </div>

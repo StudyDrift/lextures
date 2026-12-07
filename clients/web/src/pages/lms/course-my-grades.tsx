@@ -299,7 +299,7 @@ export default function CourseMyGrades() {
   return (
     <LmsPage
       title="My grades"
-      description="Your earned points and course average from the gradebook. Contact your instructor if something looks wrong."
+      description="Your earned points and course average from the gradebook. Ask your teacher if something looks wrong."
       actions={
         ffEportfolio ? (
           <Link
@@ -346,7 +346,7 @@ export default function CourseMyGrades() {
                 Course grade: {formatFinalPercent(actualPct)}
               </p>
               <p className="mt-1 text-sm text-fg-muted">
-                Weighted from assignment groups when your instructor has configured weights; otherwise
+                Weighted from assignment groups when your teacher has set up weights; otherwise
                 by points earned vs points possible.
               </p>
             </div>

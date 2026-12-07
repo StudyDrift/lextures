@@ -71,6 +71,12 @@ export function startImpersonationSession(impersonationToken: string): void {
   setImpersonationToken(impersonationToken)
 }
 
+/** Drops any backed-up session token (Learn-as keeps no copy of the parent's token, C5). */
+export function discardImpersonationBackup(): void {
+  memoryBackup = null
+  removeStorage(ADMIN_BACKUP_TOKEN_KEY)
+}
+
 /** Clear impersonation state and restore the backed-up admin token. */
 export function endImpersonationSession(): void {
   clearImpersonationToken()

@@ -35,6 +35,7 @@ import {
   OverlaySurface,
   PageHeader,
   Pagination,
+  PasswordInput,
   Popover,
   ProgressBar,
   Radio,
@@ -178,6 +179,9 @@ export function ComponentsGalleryDemos() {
               <option value="teacher">Teacher</option>
               <option value="student">Student</option>
             </Select>
+          </Field>
+          <Field label="Password" description="Use the eye button to check what you typed.">
+            <PasswordInput autoComplete="new-password" />
           </Field>
           <Field label="Notes">
             <Textarea placeholder="Optional notes" />

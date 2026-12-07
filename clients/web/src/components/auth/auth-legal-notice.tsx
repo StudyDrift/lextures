@@ -6,8 +6,7 @@ type AuthLegalNoticeProps = {
   variant: 'signup' | 'login'
 }
 
-const linkClass =
-  'font-medium text-stone-700 underline underline-offset-2 hover:text-stone-900 dark:text-fg-default dark:hover:text-fg-default'
+const linkClass = 'font-medium text-fg-default underline underline-offset-2 hover:text-accent-fg'
 
 /**
  * Terms of Service and Privacy Policy consent text for the public sign-in and sign-up pages.
@@ -18,7 +17,7 @@ export function AuthLegalNotice({ variant }: AuthLegalNoticeProps) {
   /* oxlint-disable jsx-a11y/anchor-has-content */
   return (
     <p
-      className="mt-6 text-center text-xs leading-relaxed text-stone-600 dark:text-fg-muted"
+      className="mt-6 text-center text-caption leading-relaxed text-fg-muted"
       data-testid="auth-legal-notice"
     >
       <Trans

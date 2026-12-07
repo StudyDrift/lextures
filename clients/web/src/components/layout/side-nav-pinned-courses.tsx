@@ -119,7 +119,7 @@ function PinnedCourseTileVisual({
         }}
         className={[
           'group relative block overflow-hidden rounded-xl ring-1 ring-black/[0.06] hover:ring-indigo-400/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:ring-white/10 dark:hover:ring-indigo-400/40',
-          sideNavCollapsed ? 'h-9 w-9' : 'h-10 w-full',
+          sideNavCollapsed ? 'h-9 w-9' : 'h-10 w-full pointer-coarse:min-h-11',
           active ? 'ring-2 ring-indigo-500 dark:ring-indigo-400' : '',
           !sideNavCollapsed && !overlay && !isPlaceholder
             ? 'cursor-grab touch-none active:cursor-grabbing'

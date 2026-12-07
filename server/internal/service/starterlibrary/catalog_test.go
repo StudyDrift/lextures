@@ -77,6 +77,11 @@ func TestTemplateAndParseOutline(t *testing.T) {
 	      {"title": "Look", "markdown": "Stir salt into warm water and watch it disappear."},
 	      {"title": "Try", "markdown": "Compare salt water with sand in water."}
 	    ]}
+	  ],
+	  "quiz": [
+	    {"prompt": "Salt dissolves in warm water.", "choices": ["True", "False"], "correctIndex": 0},
+	    {"prompt": "Which one settles to the bottom?", "choices": ["Salt", "Sand"], "correctIndex": 1},
+	    {"prompt": "Bad index", "choices": ["A", "B"], "correctIndex": 5}
 	  ]
 	}`
 	parsed, err := ParseOutline(raw, Band68, SubjectScience)
@@ -86,7 +91,100 @@ func TestTemplateAndParseOutline(t *testing.T) {
 	if parsed.Title != "Kitchen chemistry" || parsed.GradeBand != Band68 || len(parsed.Modules) != 1 {
 		t.Fatalf("parsed: %+v", parsed)
 	}
+	if q := parsed.Modules[0].Quiz; q == nil || len(q.Questions) != 2 {
+		t.Fatalf("expected 2 valid quiz questions, got %+v", parsed.Modules[0].Quiz)
+	}
+	noQuiz := strings.Replace(raw, `"quiz"`, `"ignored"`, 1)
+	if _, err := ParseOutline(noQuiz, Band68, SubjectScience); err == nil {
+		t.Fatal("expected outline without a quiz to be rejected so the template is used")
+	}
 	if _, err := ParseOutline(`{"title":""}`, Band68, SubjectScience); err == nil {
 		t.Fatal("expected parse failure")
+	}
+}
+
+func TestEveryStarterHasAutoGradedCheck(t *testing.T) {
+	for _, c := range Filter("", "") {
+		if !c.HasQuiz() {
+			t.Fatalf("%s has no quick check", c.Slug)
+		}
+		for _, m := range c.Modules {
+			if m.Quiz == nil {
+				continue
+			}
+			if len(m.Quiz.Questions) < 3 {
+				t.Fatalf("%s quiz has %d questions", c.Slug, len(m.Quiz.Questions))
+			}
+			seen := map[string]bool{}
+			for _, q := range m.Quiz.Questions {
+				if strings.TrimSpace(q.Prompt) == "" || len(q.Choices) < 2 {
+					t.Fatalf("%s: malformed question %+v", c.Slug, q)
+				}
+				if q.Correct < 0 || q.Correct >= len(q.Choices) {
+					t.Fatalf("%s: correct index out of range for %q", c.Slug, q.Prompt)
+				}
+				if seen[q.Prompt] {
+					t.Fatalf("%s: duplicate question %q", c.Slug, q.Prompt)
+				}
+				seen[q.Prompt] = true
+			}
+			got := quizQuestions(m.Quiz.Questions)
+			if len(got) != len(m.Quiz.Questions) {
+				t.Fatalf("%s: lost questions converting to quiz rows", c.Slug)
+			}
+			for _, q := range got {
+				if q.CorrectChoiceIndex == nil || q.Points != 1 || q.ID == "" {
+					t.Fatalf("%s: quiz row not auto-gradable: %+v", c.Slug, q)
+				}
+				if q.QuestionType != "multiple_choice" && q.QuestionType != "true_false" {
+					t.Fatalf("%s: unexpected type %s", c.Slug, q.QuestionType)
+				}
+			}
+		}
+	}
+}
+
+func TestLearnerPagesHaveNoParentNotes(t *testing.T) {
+	banned := []string{"starter copy", "Edit any example", "matches your learner", "starter library"}
+	for _, c := range Filter("", "") {
+		for _, m := range c.Modules {
+			for _, p := range m.Pages {
+				for _, b := range banned {
+					if strings.Contains(p.Markdown, b) {
+						t.Fatalf("%s page %q contains parent note %q", c.Slug, p.Title, b)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestRepoModulesAddsUnpublishedParentNotes(t *testing.T) {
+	c, _ := Get("math-3-5")
+	mods := RepoModules(c)
+	if len(mods) != len(c.Modules) {
+		t.Fatalf("modules: %d", len(mods))
+	}
+	first := mods[0].Pages[0]
+	if first.Title != ParentNotesPageTitle || !first.StaffOnly {
+		t.Fatalf("first page should be staff-only parent notes: %+v", first)
+	}
+	if !strings.Contains(first.Markdown, "starter copy") || !strings.Contains(first.Markdown, c.Goal) {
+		t.Fatalf("parent notes missing guidance: %s", first.Markdown)
+	}
+	staff := 0
+	quizzes := 0
+	for _, m := range mods {
+		for _, p := range m.Pages {
+			if p.StaffOnly {
+				staff++
+			}
+		}
+		if m.Quiz != nil {
+			quizzes++
+		}
+	}
+	if staff != 1 || quizzes != 1 {
+		t.Fatalf("staff pages=%d quizzes=%d", staff, quizzes)
 	}
 }

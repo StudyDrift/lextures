@@ -1,4 +1,4 @@
-.PHONY: dev dev-build dev-full logs desktop e2e e2e-run e2e-teardown e2e-coverage-check lighthouse-dashboard-dark lint lint-server lint-web lint-cli lint-www lint-structure lint-structure-report intro-course-validate marketplace-courses-validate iac-check mobile mobile-android mobile-ios mobile-lint-android mobile-test-android mobile-lint-ios mobile-build-ios-test mobile-test-ios mobile-test-ios-fast ios-xcodebuild android ios server web cli www route-inventory route-inventory-update openapi-check tools-conformance
+.PHONY: clean dev dev-build dev-full logs desktop e2e e2e-run e2e-teardown e2e-coverage-check lighthouse-dashboard-dark lint lint-server lint-web lint-cli lint-www lint-structure lint-structure-report intro-course-validate marketplace-courses-validate iac-check mobile mobile-android mobile-ios mobile-lint-android mobile-test-android mobile-lint-ios mobile-build-ios-test mobile-test-ios mobile-test-ios-fast ios-xcodebuild android ios server web cli www route-inventory route-inventory-update openapi-check tools-conformance
 
 # Lint all apps, or pass one or more app names: `make lint server`, `make lint web www`.
 # When no app filter is given, also runs TD.2 structural convention checks.
@@ -174,6 +174,12 @@ lint-cli:
 
 lint-www:
 	cd www && npm run lint
+
+# Reset the repo to a new-machine state: Docker containers/volumes/images, node_modules, build output,
+# caches, local data and installed CLI/desktop app. Keeps .env files (CLEAN_ENV=1 removes them),
+# Terraform state and docs/marketing. Prompts first; YES=1 skips the prompt. See scripts/clean.sh.
+clean:
+	@YES="$(YES)" CLEAN_ENV="$(CLEAN_ENV)" bash scripts/clean.sh
 
 DEV_COMPOSE := docker compose -f docker-compose.yml -f docker-compose.dev.yml
 

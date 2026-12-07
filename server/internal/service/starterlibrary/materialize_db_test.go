@@ -3,6 +3,7 @@ package starterlibrary
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -57,8 +58,14 @@ VALUES ($1, $2, 'x', 'Starter Parent')
 	if err != nil {
 		t.Fatal(err)
 	}
-	modules, pages := 0, 0
+	modules, pages, quizzes := 0, 0, 0
 	for _, row := range rows {
+		if row.Title == ParentNotesPageTitle {
+			if row.Published {
+				t.Fatal("parent notes page must stay unpublished")
+			}
+			continue
+		}
 		if !row.Published {
 			t.Fatalf("unpublished item %s", row.Title)
 		}
@@ -67,10 +74,28 @@ VALUES ($1, $2, 'x', 'Starter Parent')
 			modules++
 		case "content_page":
 			pages++
+		case "quiz":
+			quizzes++
 		}
 	}
-	if modules != len(outline.Modules) || pages < modules {
-		t.Fatalf("structure modules=%d pages=%d", modules, pages)
+	if modules != len(outline.Modules) || pages < modules || quizzes != 1 {
+		t.Fatalf("structure modules=%d pages=%d quizzes=%d", modules, pages, quizzes)
+	}
+	var points int32
+	var questions int
+	if err := pool.QueryRow(ctx, `
+SELECT q.points_worth, jsonb_array_length(q.questions_json)
+FROM course.module_quizzes q
+JOIN course.course_structure_items i ON i.id = q.structure_item_id
+WHERE i.course_id = $1
+`, copied.CourseID).Scan(&points, &questions); err != nil {
+		t.Fatalf("quiz body: %v", err)
+	}
+	if questions < 3 || points != int32(questions) {
+		t.Fatalf("quiz points=%d questions=%d", points, questions)
+	}
+	if strings.Contains(pub.Description, "starter library") {
+		t.Fatalf("learner-visible description has parent note: %q", pub.Description)
 	}
 }
 

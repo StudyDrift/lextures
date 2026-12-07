@@ -1581,7 +1581,7 @@ function SyllabusBlockEditorInner({
                 className="mb-1 w-full border-0 border-b border-dashed border-transparent bg-transparent pb-2 text-2xl font-semibold tracking-tight text-fg-default placeholder:text-fg-subtle focus:border-border-strong focus:outline-none focus:ring-0 disabled:opacity-60 dark:text-fg-default dark:placeholder:text-neutral-500 dark:focus:border-border-default"
               />
               <label className="sr-only" htmlFor={`canvas-md-${section.id}`}>
-                Section body (Markdown)
+                Section body
               </label>
               <div id={`canvas-md-${section.id}`}>
                 <MarkdownBodyEditor
@@ -1600,7 +1600,7 @@ function SyllabusBlockEditorInner({
                     })
                   }}
                   disabled={disabled}
-                  placeholder="Write this section in Markdown…"
+                  placeholder="Write this section. Type / to add images, tables, and more…"
                   onEditorChange={handleEditorChange}
                   courseCode={courseCode}
                   uploadCourseImage={

@@ -1,10 +1,7 @@
 import {
-  Accessibility,
   Award,
-  BarChart3,
   BookMarked,
   BookOpen,
-  Building2,
   Bot,
   Calendar,
   CreditCard,
@@ -16,31 +13,28 @@ import {
   LayoutDashboard,
   Library,
   ListTodo,
-  Newspaper,
   Route,
   RotateCcw,
   Settings,
-  Settings2,
   ShieldCheck,
   Sparkles,
   Store,
   ShoppingBag,
-  UserPlus,
   UsersRound,
 } from 'lucide-react'
 import { useInboxUnreadCount } from '../../context/use-inbox-unread'
 import { usePlatformFeatures } from '../../context/platform-features-context'
 import { usePermissions } from '../../context/use-permissions'
 import { useImpersonatingSession } from '../../hooks/use-impersonating-session'
-import { useManagedLearnerSession } from '../../hooks/use-managed-learner-session'
+import { useIsChildAccount } from '../../hooks/use-is-child-account'
 import {
-  PERM_ACCOMMODATIONS_MANAGE,
-  PERM_MARKETING_CONTENT_VIEW,
   PERM_PARENT_DASHBOARD,
-  PERM_PARENT_LINKS_MANAGE,
-  PERM_RBAC_MANAGE,
-  PERM_REPORTS_VIEW,
 } from '../../lib/rbac-api'
+import { useIsFamilyAccount } from '../../hooks/use-family-account'
+import { SideNavChildLinks } from './side-nav-child-links'
+import { SideNavFamilyLinks } from './side-nav-family-links'
+import { SideNavAdminSection } from './side-nav-admin-section'
+import { SideNavUnreadBadge } from './side-nav-unread-badge'
 import { SideNavLink } from './side-nav-link'
 import { SideNavSectionLabel } from './side-nav-section-label'
 
@@ -48,7 +42,6 @@ export function SideNavMainLinks() {
   const unreadInboxCount = useInboxUnreadCount()
   const { allows, loading: permLoading } = usePermissions()
   const {
-    accommodationsEngineEnabled,
     selfReflectionEnabled,
     ffEportfolio,
     ffTranscripts,
@@ -68,33 +61,18 @@ export function SideNavMainLinks() {
     ffLibrary,
     ffConferenceScheduling,
     ragNotebookEnabled,
-    ffParentPortal,
-    ffMarketingContent,
     ffHomeschoolManagedLearners,
-    adminConsoleEnabled,
   } = usePlatformFeatures()
   const impersonating = useImpersonatingSession()
-  const managedLearner = useManagedLearnerSession()
+  const managedLearner = useIsChildAccount()
+  const familyAccount = useIsFamilyAccount()
 
-  const canViewReports = !permLoading && allows(PERM_REPORTS_VIEW)
-  const canManageAccommodations = !permLoading && allows(PERM_ACCOMMODATIONS_MANAGE)
   const isParent = !permLoading && allows(PERM_PARENT_DASHBOARD)
-  const canManageRbac = !permLoading && allows(PERM_RBAC_MANAGE)
-  const canAssignParents =
-    !permLoading &&
-    ffParentPortal &&
-    (allows(PERM_PARENT_LINKS_MANAGE) || canManageRbac)
-  const canViewMarketingContent =
-    !permLoading && ffMarketingContent && allows(PERM_MARKETING_CONTENT_VIEW)
+  const inboxBadge = unreadInboxCount > 0 ? <SideNavUnreadBadge count={unreadInboxCount} /> : null
 
-  const unreadBadge = unreadInboxCount > 0 && (
-    <span
-      className="inline-flex min-h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold tabular-nums leading-none text-white"
-      aria-label={`${unreadInboxCount} unread`}
-    >
-      {unreadInboxCount > 99 ? '99+' : unreadInboxCount}
-    </span>
-  )
+  // Child mode (C4) and family accounts (M1) get their own, shorter sidebars.
+  if (managedLearner) return <SideNavChildLinks unreadBadge={inboxBadge} />
+  if (familyAccount) return <SideNavFamilyLinks unreadBadge={inboxBadge} />
 
   const showWallet =
     ffTranscripts ||
@@ -113,8 +91,7 @@ export function SideNavMainLinks() {
     ffResearchConsent ||
     ffAccessibilityIntake ||
     showBilling ||
-    ffRevenueShare ||
-    ffCourseMarketplace
+    ffRevenueShare
 
   return (
     <>
@@ -148,9 +125,14 @@ export function SideNavMainLinks() {
         </SideNavLink>
       ) : null}
       {ffCourseMarketplace ? (
-        <SideNavLink to="/marketplace" icon={<Store className="h-5 w-5" />}>
-          Marketplace
-        </SideNavLink>
+        <>
+          <SideNavLink to="/marketplace" icon={<Store className="h-5 w-5" />}>
+            Marketplace
+          </SideNavLink>
+          <SideNavLink to="/me/purchases" icon={<ShoppingBag className="h-5 w-5" />}>
+            My purchases
+          </SideNavLink>
+        </>
       ) : null}
       {ffLearningPaths ? (
         <SideNavLink to="/my-paths" icon={<Route className="h-5 w-5" />}>
@@ -227,11 +209,6 @@ export function SideNavMainLinks() {
               My credentials
             </SideNavLink>
           ) : null}
-          {ffCourseMarketplace ? (
-            <SideNavLink to="/me/purchases" icon={<ShoppingBag className="h-5 w-5" />}>
-              My purchases
-            </SideNavLink>
-          ) : null}
           {ffResearchConsent ? (
             <SideNavLink to="/me/research-studies" icon={<ShieldCheck className="h-5 w-5" />}>
               Research studies
@@ -259,54 +236,14 @@ export function SideNavMainLinks() {
         </>
       ) : null}
 
-      {(canManageRbac || canViewReports || canManageAccommodations || canAssignParents || canViewMarketingContent) ? (
-        <>
-          <SideNavSectionLabel>Administration</SideNavSectionLabel>
-          {/* #791: admins reach the console and system settings from the main nav, not only via Settings. */}
-          {canManageRbac && adminConsoleEnabled ? (
-            <SideNavLink to="/org-admin" icon={<Building2 className="h-5 w-5" />}>
-              Admin console
-            </SideNavLink>
-          ) : null}
-          {canManageRbac ? (
-            <SideNavLink to="/settings/platform" icon={<Settings2 className="h-5 w-5" />}>
-              System settings
-            </SideNavLink>
-          ) : null}
-          {canAssignParents ? (
-            <SideNavLink to="/assign-parents" icon={<UserPlus className="h-5 w-5" />}>
-              Assign parents
-            </SideNavLink>
-          ) : null}
-          {canManageAccommodations && accommodationsEngineEnabled ? (
-            <SideNavLink to="/admin/accommodations/audit" icon={<Accessibility className="h-5 w-5" />}>
-              Accommodation audit
-            </SideNavLink>
-          ) : null}
-          {canManageAccommodations ? (
-            <SideNavLink to="/admin/accommodations" icon={<Accessibility className="h-5 w-5" />}>
-              Accommodations
-            </SideNavLink>
-          ) : null}
-          {canViewMarketingContent ? (
-            <SideNavLink to="/admin/marketing-content" icon={<Newspaper className="h-5 w-5" />}>
-              Marketing Content
-            </SideNavLink>
-          ) : null}
-          {canViewReports ? (
-            <SideNavLink to="/reports" icon={<BarChart3 className="h-5 w-5" />}>
-              Reports
-            </SideNavLink>
-          ) : null}
-        </>
-      ) : null}
+      <SideNavAdminSection />
 
       <SideNavSectionLabel>Account</SideNavSectionLabel>
       <SideNavLink
         to="/inbox"
         data-onboarding="nav-inbox"
         icon={<Inbox className="h-5 w-5" />}
-        badge={unreadBadge}
+        badge={inboxBadge}
       >
         Inbox
       </SideNavLink>

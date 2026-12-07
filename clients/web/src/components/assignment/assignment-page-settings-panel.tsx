@@ -512,7 +512,7 @@ export function AssignmentPageSettingsPanel({
                 </SettingRow>
                 <p className="text-[11px] leading-snug text-fg-subtle">
                   Scores are advisory only and do not change grades automatically. Discuss unexpected results
-                  with your instructor.
+                  with your teacher.
                 </p>
               </div>
             </SettingsAccordion>
