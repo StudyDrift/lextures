@@ -80,6 +80,17 @@ export async function assertUiToggleEnableFlow(
     timeout: 10_000,
   })
 
+  // Site-gated tools are locked while the site cannot run them (no AI provider, platform flag off).
+  // Platform features load async (treated as available until then), so settle the network first.
+  if (entry.siteGated) await page.waitForLoadState('networkidle').catch(() => {})
+  if (entry.siteGated && (await toggle.isDisabled())) {
+    await expect(toggle, `${courseCode} ${entry.key} locked reason`).toHaveAttribute(
+      'title',
+      'Not available on this site yet',
+    )
+    return
+  }
+
   await toggle.click()
   await expect(page.getByRole('status').filter({ hasText: /Saved/i })).toBeVisible({
     timeout: 10_000,
