@@ -198,6 +198,15 @@ export function CoursesPage() {
             loadingMore={loadingMore}
           />
         </div>
+        {ssrIndex?.hubs?.length ? (
+          <nav aria-label="Browse courses" className="mt-10 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+            {ssrIndex.hubs.map(hub => (
+              <a key={hub.path} href={hub.path} className="underline" style={{ color: '#22333b' }}>
+                {hub.label}
+              </a>
+            ))}
+          </nav>
+        ) : null}
       </section>
     </MarketingPageShell>
   )

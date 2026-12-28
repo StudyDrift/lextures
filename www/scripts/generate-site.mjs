@@ -1000,6 +1000,7 @@ async function main() {
   const courseDetails = new Map() // path → detail
   const courseQuality = new Map() // path → quality report
   const catalogHubData = new Map() // path → coursesIndex payload
+  const catalogHubs = [] // subject/level pages linked from /courses
 
   if (!courseApiFailed && courses.length > 0) {
     await mapPool(courses, CONCURRENCY, async course => {
@@ -1037,6 +1038,7 @@ async function main() {
   }
 
   const hubSlug = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const hubLabel = slug => slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
   for (const [dimension, field] of [['subject', 'category'], ['level', 'level']]) {
     const groups = new Map()
     for (const course of courses) {
@@ -1056,6 +1058,7 @@ async function main() {
         description: truncateMeta(`Explore ${group.value} courses on Lextures, including course content, levels, prices, and enrollment options.`),
         priority: '0.7',
       })
+      catalogHubs.push({ path: hubPath, label: `${hubLabel(slug)} courses` })
       catalogHubData.set(hubPath, { courses: group.courses.slice(0, 24), total: group.courses.length })
     }
   }
@@ -1324,6 +1327,7 @@ async function main() {
       ssrData.coursesIndex = {
         courses: courses.slice(0, 12),
         total: courses.length,
+        hubs: catalogHubs,
       }
     } else if (catalogHubData.has(route.path)) {
       ssrData.coursesIndex = catalogHubData.get(route.path)
