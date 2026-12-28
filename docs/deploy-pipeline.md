@@ -48,14 +48,14 @@ flowchart TD
 
 ## Image tagging (FR-6 / FR-8)
 
-### Self-host AWS (Fargate)
+### self.lextures.com (DigitalOcean droplet)
 
 On every merge to `main`, `.github/workflows/publish-images.yml` pushes multi-arch (`amd64` + `arm64`):
 
 - `ghcr.io/<org>/<repo>/server:latest` and `:git-sha>`
 - `ghcr.io/<org>/<repo>/web:latest` and `:git-sha>`
 
-[`.github/workflows/deploy-self-aws.yml`](../.github/workflows/deploy-self-aws.yml) applies `iac/self-aws` with immutable `server_image` / `web_image` tags `:git-sha>`.
+[`.github/workflows/deploy-droplet.yml`](../.github/workflows/deploy-droplet.yml) then sends the `:<git-sha>` tag and `docker-compose.droplet.yml` to the droplet over SSH. [`deploy/scripts/droplet_deploy.sh`](../deploy/scripts/droplet_deploy.sh) (installed there as `/usr/local/bin/lextures-deploy`) backs up the database, starts the new images and returns to the previous ones if they are unhealthy. Database migrations are not undone.
 
 ### Enterprise (EKS)
 

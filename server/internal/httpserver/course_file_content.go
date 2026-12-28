@@ -1,7 +1,9 @@
 package httpserver
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"strconv"
@@ -124,9 +126,20 @@ func (d Deps) handleGetCourseFileContent() http.HandlerFunc {
 		} else {
 			w.Header().Set("Cache-Control", "private, max-age=86400")
 		}
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write(b)
+		// ServeContent answers Range requests, which video playback and seeking need
+		// when files are on local disk rather than behind a presigned S3 URL.
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
 	}
+}
+
+// serveStoredObject writes a storage object, honouring Range requests when the
+// driver returns a seekable reader (local disk). Set Content-Type before calling.
+func serveStoredObject(w http.ResponseWriter, r *http.Request, rc io.Reader) {
+	if seeker, ok := rc.(io.ReadSeeker); ok {
+		http.ServeContent(w, r, "", time.Time{}, seeker)
+		return
+	}
+	_, _ = io.Copy(w, rc)
 }
 
 // redirectStaleStorefrontHero sends clients to the current hero file when a storefront

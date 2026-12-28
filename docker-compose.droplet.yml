@@ -1,0 +1,95 @@
+# Single-droplet production stack (1 vCPU / 2 GB). Lives at /opt/lextures on the droplet.
+# Queues run in-process (no RabbitMQ): fine for one API container, but a Canvas
+# import or grading run that is in flight during a restart is lost.
+name: lextures
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    logging: *logging
+    shm_size: 128m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=50
+      - -c
+      - log_min_duration_statement=1000
+    environment:
+      POSTGRES_USER: studydrift
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: studydrift
+    volumes:
+      - /opt/lextures/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U studydrift -d studydrift"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Small, but keeps signed-out sessions revoked across API restarts.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-lru"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    image: ghcr.io/studydrift/lextures/server:${IMAGE_TAG:?required}
+    restart: unless-stopped
+    logging: *logging
+    stop_grace_period: 45s
+    env_file: app.env
+    environment:
+      DATABASE_URL: postgres://studydrift:${POSTGRES_PASSWORD}@postgres:5432/studydrift?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      QUEUE_BACKEND: memory
+      STORAGE_BACKEND: local
+      COURSE_FILES_ROOT: /data/course-files
+      DB_POOL_MAX_CONNS: "20"
+    volumes:
+      - /opt/lextures/data/course-files:/data/course-files
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health/live && curl -fsS http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      # A first boot on an empty database applies ~1,000 migrations.
+      start_period: 300s
+
+  web:
+    image: ghcr.io/studydrift/lextures/web:${IMAGE_TAG:?required}
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - /opt/lextures/certs:/etc/nginx/certs
+    depends_on:
+      server: { condition: service_healthy }
+    ports:
+      - "80:80"
+      - "443:443"
+
+volumes:
+  redis-data:

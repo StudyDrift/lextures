@@ -14,6 +14,8 @@ export type SsrData = {
   coursesIndex?: {
     courses: PublicMarketplaceCourse[]
     total: number
+    /** Generated subject/level pages, linked from `/courses`. */
+    hubs?: { path: string; label: string }[]
   } | null
 }
 

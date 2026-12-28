@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"os"
@@ -697,7 +696,7 @@ func (d Deps) handleGetCourseFileItemContent() http.HandlerFunc {
 				}
 				w.Header().Set("Content-Type", ct)
 				w.Header().Set("Cache-Control", "private, max-age=86400")
-				_, _ = io.Copy(w, rc)
+				serveStoredObject(w, r, rc)
 				return
 			}
 		}

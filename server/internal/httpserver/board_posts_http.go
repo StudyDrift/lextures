@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"mime"
 	"net/http"
@@ -684,7 +683,7 @@ func (d Deps) handleBoardAttachmentContent() http.HandlerFunc {
 		defer func() { _ = rc.Close() }()
 		w.Header().Set("Content-Type", att.MimeType)
 		w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=%q", att.FileName))
-		_, _ = io.Copy(w, rc)
+		serveStoredObject(w, r, rc)
 	}
 }
 
