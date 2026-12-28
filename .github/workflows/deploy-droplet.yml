@@ -1,0 +1,56 @@
+# Deploy the DigitalOcean droplet (self.lextures.com) after images are published.
+#
+# Merge to main -> "Publish container images" -> this workflow, which sends the
+# commit SHA and docker-compose.droplet.yml to the droplet over SSH. The key can
+# only run deploy/scripts/droplet_deploy.sh; a failed deploy rolls back there.
+#
+# Required repository secrets: DROPLET_HOST, DROPLET_SSH_KEY, DROPLET_KNOWN_HOSTS
+
+name: Deploy droplet
+
+on:
+  workflow_run:
+    workflows:
+      - Publish container images
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-droplet
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy droplet
+    if: >
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DROPLET_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DROPLET_HOST }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -o BatchMode=yes -o ServerAliveInterval=30 "root@$HOST" "$SHA" < docker-compose.droplet.yml
+
+      - name: Check the public site
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors https://self.lextures.com/health/ready

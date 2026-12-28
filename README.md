@@ -21,8 +21,8 @@
   <a href="/CODE_OF_CONDUCT.md">
     <img src="https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg" alt="Contributor Covenant 2.1" />
   </a>
-  <a href="https://github.com/StudyDrift/lextures/actions/workflows/deploy-self-aws.yml">
-    <img src="https://github.com/StudyDrift/lextures/actions/workflows/deploy-self-aws.yml/badge.svg" alt="Deploy Self AWS GitHub Action status." />
+  <a href="https://github.com/StudyDrift/lextures/actions/workflows/deploy-droplet.yml">
+    <img src="https://github.com/StudyDrift/lextures/actions/workflows/deploy-droplet.yml/badge.svg" alt="Deploy droplet GitHub Action status." />
   </a>
 </p>
 <p align="center">

@@ -1,5 +1,5 @@
 # Run tests, lint, and builds for the Go API, browser clients, and related checks on pull requests targeting main.
-# Does not run on direct pushes to main (see deploy-self-aws.yml for that path).
+# Does not run on direct pushes to main (see deploy-droplet.yml for that path).
 
 name: CI
 
@@ -840,7 +840,7 @@ jobs:
             deploy:
               - 'deploy/**'
               - 'docker-compose.scale.yml'
-              - '.github/workflows/deploy-self-aws.yml'
+              - '.github/workflows/deploy-droplet.yml'
 
   deploy-scripts:
     name: Deploy scripts (canary unit tests)

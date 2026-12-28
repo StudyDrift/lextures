@@ -1,7 +1,7 @@
 # Publish container images to GHCR on every merge to main.
 #
-# Deploy Self AWS runs after this workflow completes successfully and pulls the
-# immutable :<git-sha> tags (see deploy-self-aws.yml).
+# Deploy droplet runs after this workflow completes successfully and pulls the
+# immutable :<git-sha> tags (see deploy-droplet.yml).
 #
 # Images:
 #   ghcr.io/<org>/<repo>/server:latest  (+ :<git-sha>)
